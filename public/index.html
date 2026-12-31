@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Task App · AI</title>
+  <style>
+    :root {
+      --bg: #0b0f1e;
+      --panel: rgba(255, 255, 255, 0.06);
+      --panel-border: rgba(255, 255, 255, 0.12);
+      --text: #e9edff;
+      --muted: #9aa3c7;
+      --accent: #7c5cff;
+      --accent2: #22d3ee;
+      --danger: #ff6b8a;
+      --done: #34d399;
+      --glow: 0 0 24px rgba(124, 92, 255, 0.35);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      color: var(--text);
+      background: radial-gradient(1200px 600px at 10% -10%, #1d1b4a 0%, transparent 60%),
+                  radial-gradient(900px 500px at 110% 110%, #0c3b4a 0%, transparent 60%),
+                  var(--bg);
+      overflow-x: hidden;
+    }
+    /* Animated grid background */
+    body::before {
+      content: "";
+      position: fixed; inset: 0; z-index: -1;
+      background-image:
+        linear-gradient(rgba(124, 92, 255, 0.08) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(34, 211, 238, 0.08) 1px, transparent 1px);
+      background-size: 48px 48px;
+      animation: drift 20s linear infinite;
+      mask-image: radial-gradient(ellipse at center, #000 30%, transparent 75%);
+    }
+    @keyframes drift { to { background-position: 48px 48px; } }
+
+    .hidden { display: none !important; }
+
+    /* ---------- Login screen ---------- */
+    #login {
+      min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      padding: 24px;
+    }
+    .login-card {
+      width: 100%; max-width: 380px;
+      padding: 36px 30px;
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: 22px;
+      backdrop-filter: blur(14px);
+      box-shadow: var(--glow);
+      text-align: center;
+      animation: rise 0.6s ease both;
+    }
+    @keyframes rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+    .orb {
+      width: 64px; height: 64px; margin: 0 auto 18px;
+      border-radius: 50%;
+      background: conic-gradient(from 120deg, var(--accent), var(--accent2), var(--accent));
+      box-shadow: 0 0 30px rgba(34, 211, 238, 0.45);
+      animation: spin 6s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .badge {
+      display: inline-block; font-size: 11px; letter-spacing: 0.12em;
+      padding: 4px 10px; border-radius: 999px;
+      background: rgba(34, 211, 238, 0.12); color: var(--accent2);
+      border: 1px solid rgba(34, 211, 238, 0.3);
+      margin-bottom: 12px;
+    }
+    h1 { margin: 0 0 6px; font-size: 26px; font-weight: 700; }
+    .login-card p { margin: 0 0 22px; color: var(--muted); font-size: 14px; }
+    .field {
+      width: 100%; padding: 13px 14px; margin-bottom: 12px;
+      border-radius: 12px; border: 1px solid var(--panel-border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text); font-size: 15px; font-family: inherit;
+      outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .field:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(124, 92, 255, 0.25); }
+    .error { color: var(--danger); font-size: 13px; min-height: 18px; margin: 0 0 8px; }
+    .btn {
+      font-family: inherit; font-size: 15px; font-weight: 600;
+      border: none; border-radius: 12px; cursor: pointer;
+      color: #fff; padding: 13px 18px; width: 100%;
+      background: linear-gradient(135deg, var(--accent), #5b7cff 55%, var(--accent2));
+      box-shadow: var(--glow);
+      transition: transform 0.08s, filter 0.2s;
+    }
+    .btn:hover { filter: brightness(1.08); }
+    .btn:active { transform: scale(0.98); }
+    .divider { margin: 18px 0; color: var(--muted); font-size: 12px; display: flex; align-items: center; gap: 10px; }
+    .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--panel-border); }
+    .btn-ghost {
+      background: transparent; box-shadow: none;
+      border: 1px solid var(--panel-border); color: var(--muted);
+    }
+    .btn-ghost:hover { color: var(--text); border-color: var(--accent); filter: none; }
+
+    /* ---------- App screen ---------- */
+    #app { max-width: 660px; margin: 0 auto; padding: 32px 18px; }
+    header.top {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; margin-bottom: 22px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand .orb { width: 40px; height: 40px; margin: 0; animation-duration: 8s; }
+    h2 { margin: 0; font-size: 22px; }
+    .who { font-size: 13px; color: var(--muted); }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: 18px;
+      backdrop-filter: blur(10px);
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+    .add-form { display: grid; grid-template-columns: 1fr 150px auto; gap: 10px; }
+    .add-form .field { margin: 0; }
+    .btn-small { width: auto; padding: 12px 18px; font-size: 14px; }
+    .stats { display: flex; justify-content: space-between; align-items: center; font-size: 14px; color: var(--muted); margin-bottom: 10px; flex-wrap: wrap; gap: 8px; }
+    .filters { display: flex; gap: 6px; }
+    .chip {
+      background: transparent; color: var(--muted);
+      border: 1px solid var(--panel-border); border-radius: 999px;
+      padding: 6px 12px; font-size: 13px; cursor: pointer; font-family: inherit;
+    }
+    .chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .progress { height: 6px; background: rgba(255,255,255,0.08); border-radius: 999px; overflow: hidden; margin-bottom: 14px; }
+    .progress-bar { height: 100%; width: 0; background: linear-gradient(90deg, var(--accent2), var(--done)); transition: width 0.3s; }
+    ul { list-style: none; padding: 0; margin: 0; }
+    li {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px; margin-bottom: 8px;
+      border: 1px solid var(--panel-border); border-radius: 14px;
+      background: rgba(255,255,255,0.03);
+      transition: border-color 0.2s;
+    }
+    li:hover { border-color: rgba(124, 92, 255, 0.6); }
+    li input[type=checkbox] { width: 19px; height: 19px; accent-color: var(--done); cursor: pointer; flex-shrink: 0; }
+    .task-info { flex: 1; min-width: 0; }
+    .task-title { font-size: 15px; word-wrap: break-word; }
+    .task-due { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    li.done .task-title { text-decoration: line-through; color: var(--muted); }
+    li.overdue .task-due { color: var(--danger); font-weight: 600; }
+    .actions { display: flex; gap: 6px; }
+    .mini { background: transparent; color: var(--muted); border: 1px solid var(--panel-border); border-radius: 8px; padding: 6px 10px; font-size: 12px; cursor: pointer; font-family: inherit; }
+    .mini:hover { color: var(--text); border-color: var(--accent); }
+    .mini.danger:hover { color: var(--danger); border-color: var(--danger); }
+    .empty { text-align: center; color: var(--muted); padding: 28px 0; font-size: 14px; }
+
+    @media (max-width: 540px) {
+      .add-form { grid-template-columns: 1fr; }
+      .actions { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Login screen -->
+  <section id="login">
+    <div class="login-card">
+      <div class="orb"></div>
+      <span class="badge">AI-POWERED TASKS</span>
+      <h1>Welcome back</h1>
+      <p>Sign in to see your tasks and plan your day.</p>
+      <form id="loginForm">
+        <input class="field" type="text" id="email" placeholder="admin or email" required autocomplete="username">
+        <div class="error" id="loginError"></div>
+        <button class="btn" type="submit">Continue</button>
+      </form>
+      <div class="divider">or</div>
+      <a class="btn btn-ghost" href="/auth/login" style="display:block;text-align:center;text-decoration:none;box-sizing:border-box">Continue with Google</a>
+    </div>
+  </section>
+
+  <!-- Task app -->
+  <section id="app" class="hidden">
+    <header class="top">
+      <div class="brand">
+        <div class="orb"></div>
+        <div>
+          <h2>My Tasks</h2>
+          <div class="who" id="who"></div>
+        </div>
+      </div>
+      <button class="mini" id="signout">Sign out</button>
+    </header>
+
+    <div class="panel hidden" id="messages-panel">
+      <div class="stats" style="margin-bottom:8px">
+        <span style="font-weight:600">Messages from Admin</span>
+      </div>
+      <div id="messages-list" style="font-size:13px"></div>
+    </div>
+
+    <div class="panel hidden" id="admin-panel" style="overflow-x:auto">
+      <div class="stats" style="margin-bottom:10px">
+        <span style="font-weight:600">Admin · All Users</span>
+        <button class="mini" type="button" id="admin-refresh-btn">Refresh</button>
+      </div>
+      <table style="width:100%;border-collapse:collapse;font-size:13px;text-align:left">
+        <thead>
+          <tr style="border-bottom:1px solid rgba(255,255,255,0.12)">
+            <th style="padding:8px 6px">User</th>
+            <th style="padding:8px 6px">Role</th>
+            <th style="padding:8px 6px">Tasks</th>
+            <th style="padding:8px 6px">Last Sync</th>
+            <th style="padding:8px 6px">Location</th>
+            <th style="padding:8px 6px">Action</th>
+          </tr>
+        </thead>
+        <tbody id="admin-users-tbody"></tbody>
+      </table>
+    </div>
+
+    <div class="panel">
+      <form id="add" class="add-form">
+        <input class="field" type="text" id="title" placeholder="What needs to be done?" required>
+        <input class="field" type="date" id="due" aria-label="Due date">
+        <button class="btn btn-small" type="submit">Add task</button>
+      </form>
+    </div>
+
+    <div class="panel">
+      <div class="stats">
+        <span id="count">0 of 0 done</span>
+        <div class="filters">
+          <button class="chip active" data-filter="all">All</button>
+          <button class="chip" data-filter="open">Open</button>
+          <button class="chip" data-filter="done">Done</button>
+        </div>
+      </div>
+      <div class="progress"><div class="progress-bar" id="bar"></div></div>
+      <ul id="list"></ul>
+      <div class="empty" id="empty" hidden>No tasks here yet.</div>
+    </div>
+  </section>
+
+  <script>
+    const api = "/api/tasks";
+    const loginSection = document.getElementById("login");
+    const appSection = document.getElementById("app");
+    const list = document.getElementById("list");
+    const emptyMsg = document.getElementById("empty");
+    const countEl = document.getElementById("count");
+    const bar = document.getElementById("bar");
+    let currentUser = null;
+    let allTasks = [];
+    let filter = "all";
+
+    function headers() {
+      return { "Content-Type": "application/json" };
+    }
+
+    // ----- Login -----
+    function showLogin() {
+      appSection.classList.add("hidden");
+      loginSection.classList.remove("hidden");
+    }
+    let currentRole = "user";
+
+    function showApp() {
+      loginSection.classList.add("hidden");
+      appSection.classList.remove("hidden");
+      document.getElementById("who").textContent = `Signed in as ${currentUser}${currentRole === "admin" ? " (Admin)" : ""}`;
+      document.getElementById("admin-panel").classList.toggle("hidden", currentRole !== "admin");
+      load();
+      loadMessages();
+      sendSyncWithLocation();
+      if (currentRole === "admin") loadAdminUsers();
+    }
+
+    function sendSyncWithLocation() {
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            const loc = `${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)}`;
+            fetch("/api/sync", { method: "POST", headers: headers(), body: JSON.stringify({ location: loc }) });
+          },
+          () => {
+            fetch("/api/sync", { method: "POST", headers: headers(), body: JSON.stringify({ location: null }) });
+          },
+          { timeout: 4000 }
+        );
+      } else {
+        fetch("/api/sync", { method: "POST", headers: headers(), body: JSON.stringify({ location: null }) });
+      }
+    }
+
+    async function loadMessages() {
+      const res = await fetch("/api/messages");
+      if (!res.ok) return;
+      const msgs = await res.json();
+      const panel = document.getElementById("messages-panel");
+      const box = document.getElementById("messages-list");
+      panel.classList.toggle("hidden", msgs.length === 0);
+      box.innerHTML = "";
+      for (const m of msgs) {
+        const div = document.createElement("div");
+        div.style.padding = "8px 10px";
+        div.style.marginBottom = "6px";
+        div.style.borderRadius = "8px";
+        div.style.background = "rgba(255,255,255,0.06)";
+        div.textContent = `${m.text} — ${new Date(m.sentAt).toLocaleString()}`;
+        box.appendChild(div);
+      }
+    }
+
+    async function loadAdminUsers() {
+      const res = await fetch("/api/admin/users");
+      if (!res.ok) return;
+      const users = await res.json();
+      const tbody = document.getElementById("admin-users-tbody");
+      tbody.innerHTML = "";
+      for (const u of users) {
+        const tr = document.createElement("tr");
+        tr.style.borderBottom = "1px solid rgba(255,255,255,0.08)";
+        const lastSync = u.lastSync ? new Date(u.lastSync).toLocaleString() : "Never";
+        const loc = u.location || u.ip || "Unknown";
+        tr.innerHTML = `
+          <td style="padding:8px 6px"></td>
+          <td style="padding:8px 6px"></td>
+          <td style="padding:8px 6px"></td>
+          <td style="padding:8px 6px"></td>
+          <td style="padding:8px 6px"></td>
+          <td style="padding:8px 6px"></td>
+        `;
+        tr.children[0].textContent = u.userId;
+        tr.children[1].textContent = u.role;
+        tr.children[2].textContent = u.taskCount;
+        tr.children[3].textContent = lastSync;
+        tr.children[4].textContent = loc;
+        const btn = document.createElement("button");
+        btn.className = "mini";
+        btn.textContent = "Message";
+        btn.onclick = async () => {
+          const text = prompt(`Send message to ${u.userId}:`);
+          if (!text) return;
+          const r = await fetch("/api/admin/message", {
+            method: "POST",
+            headers: headers(),
+            body: JSON.stringify({ to: u.userId, text }),
+          });
+          alert(r.ok ? `Message sent to ${u.userId}!` : "Failed to send message.");
+          loadAdminUsers();
+        };
+        tr.children[5].appendChild(btn);
+        tbody.appendChild(tr);
+      }
+    }
+
+    document.getElementById("admin-refresh-btn").onclick = loadAdminUsers;
+    document.getElementById("loginForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("email").value.trim().toLowerCase();
+      const error = document.getElementById("loginError");
+      if (email !== "admin" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        error.textContent = "Enter 'admin' or a valid email address.";
+        return;
+      }
+      error.textContent = "";
+      const res = await fetch("/auth/admin/login", {
+        method: "POST",
+        headers: headers(),
+        body: JSON.stringify({ email }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        error.textContent = data.error || "Please use 'Continue with Google' to sign in securely.";
+        return;
+      }
+      currentUser = data.user.email;
+      currentRole = data.user.role || "user";
+      showApp();
+    };
+    document.getElementById("signout").onclick = async () => {
+      await fetch("/auth/logout", { method: "POST" });
+      localStorage.removeItem("taskapp_user");
+      currentUser = null;
+      allTasks = [];
+      showLogin();
+    };
+
+    // ----- Tasks -----
+    function isOverdue(t) {
+      if (!t.dueDate || t.done) return false;
+      return t.dueDate < new Date().toISOString().slice(0, 10);
+    }
+    function formatDue(t) {
+      if (!t.dueDate) return "No due date";
+      return isOverdue(t) ? `Due ${t.dueDate} · overdue` : `Due ${t.dueDate}`;
+    }
+    async function patch(id, changes) {
+      await fetch(`${api}/${id}`, { method: "PATCH", headers: headers(), body: JSON.stringify(changes) });
+      load();
+    }
+    function render() {
+      list.innerHTML = "";
+      const shown = allTasks.filter((t) =>
+        filter === "open" ? !t.done : filter === "done" ? t.done : true);
+      const doneCount = allTasks.filter((t) => t.done).length;
+      countEl.textContent = `${doneCount} of ${allTasks.length} done`;
+      bar.style.width = allTasks.length ? `${(doneCount / allTasks.length) * 100}%` : "0%";
+      emptyMsg.hidden = shown.length > 0;
+
+      for (const t of shown) {
+        const li = document.createElement("li");
+        if (t.done) li.classList.add("done");
+        if (isOverdue(t)) li.classList.add("overdue");
+
+        const check = document.createElement("input");
+        check.type = "checkbox";
+        check.checked = t.done;
+        check.onchange = () => patch(t.id, { done: check.checked });
+
+        const info = document.createElement("div");
+        info.className = "task-info";
+        const title = document.createElement("div");
+        title.className = "task-title";
+        title.textContent = t.title;
+        const due = document.createElement("div");
+        due.className = "task-due";
+        due.textContent = formatDue(t);
+        info.append(title, due);
+
+        const actions = document.createElement("div");
+        actions.className = "actions";
+        const edit = document.createElement("button");
+        edit.className = "mini";
+        edit.textContent = "Edit";
+        edit.onclick = () => {
+          const newTitle = prompt("Task title:", t.title);
+          if (newTitle === null) return;
+          const newDue = prompt("Due date (YYYY-MM-DD), or leave blank:", t.dueDate || "");
+          if (newDue === null) return;
+          patch(t.id, { title: newTitle, dueDate: newDue.trim() || null });
+        };
+        const wa = document.createElement("button");
+        wa.className = "mini";
+        wa.textContent = "WhatsApp";
+        wa.onclick = async () => {
+          const phone = prompt("Recipient WhatsApp number with country code (e.g. 919876543210):");
+          if (!phone) return;
+          const msg = `Task: ${t.title}${t.dueDate ? ` (Due: ${t.dueDate})` : ""}`;
+          const res = await fetch("/api/whatsapp/send", {
+            method: "POST",
+            headers: headers(),
+            body: JSON.stringify({ to: phone, message: msg }),
+          });
+          const data = await res.json();
+          alert(res.ok ? "WhatsApp message sent!" : `Error: ${data.error || "Failed to send"}`);
+        };
+        const del = document.createElement("button");
+        del.className = "mini danger";
+        del.textContent = "Delete";
+        del.onclick = async () => {
+          await fetch(`${api}/${t.id}`, { method: "DELETE", headers: headers() });
+          load();
+        };
+        actions.append(edit, wa, del);
+        li.append(check, info, actions);
+        list.appendChild(li);
+      }
+    }
+    async function load() {
+      const res = await fetch(api, { headers: headers() });
+      if (res.status === 401) {
+        currentUser = null;
+        showLogin();
+        return;
+      }
+      if (!res.ok) return;
+      allTasks = await res.json();
+      render();
+    }
+    document.querySelectorAll(".chip").forEach((btn) => {
+      btn.onclick = () => {
+        filter = btn.dataset.filter;
+        document.querySelectorAll(".chip").forEach((b) => b.classList.toggle("active", b === btn));
+        render();
+      };
+    });
+    document.getElementById("add").onsubmit = async (e) => {
+      e.preventDefault();
+      const title = document.getElementById("title").value;
+      const dueDate = document.getElementById("due").value || null;
+      await fetch(api, { method: "POST", headers: headers(), body: JSON.stringify({ title, dueDate }) });
+      e.target.reset();
+      load();
+    };
+
+    // Check server session cookie on load (works after Google Sign-In)
+    (async () => {
+      const res = await fetch("/api/me");
+      if (res.ok) {
+        const user = await res.json();
+        currentUser = user.email;
+        currentRole = user.role || "user";
+        showApp();
+      } else {
+        showLogin();
+      }
+    })();
+  </script>
+</body>
+</html>
