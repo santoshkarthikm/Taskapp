@@ -517,6 +517,46 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
+  // --- PubMed Search API (NCBI E-utilities, free, no key required) ---
+  if (req.method === "GET" && url.pathname === "/api/pubmed") {
+    const q = (url.searchParams.get("q") || "").trim();
+    if (!q) return send(res, 400, { error: "q (search term) is required" });
+    try {
+      const searchRes = await fetch(
+        `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&retmode=json&retmax=6&term=${encodeURIComponent(q)}`,
+        { signal: AbortSignal.timeout(8000) }
+      );
+      const searchData = await searchRes.json();
+      const ids = searchData?.esearchresult?.idlist || [];
+      if (ids.length === 0) return send(res, 200, { query: q, articles: [] });
+
+      const sumRes = await fetch(
+        `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&retmode=json&id=${ids.join(",")}`,
+        { signal: AbortSignal.timeout(8000) }
+      );
+      const sumData = await sumRes.json();
+      const result = sumData?.result || {};
+      const articles = ids
+        .map((id) => {
+          const item = result[id];
+          if (!item) return null;
+          return {
+            pmid: id,
+            title: item.title || "Untitled",
+            authors: (item.authors || []).slice(0, 3).map((a) => a.name).join(", "),
+            journal: item.source || "",
+            pubdate: item.pubdate || "",
+            url: `https://pubmed.ncbi.nlm.nih.gov/${id}/`,
+          };
+        })
+        .filter(Boolean);
+      return send(res, 200, { query: q, articles });
+    } catch (e) {
+      console.error("[PubMed Error]", e.message);
+      return send(res, 502, { error: "Failed to fetch from PubMed" });
+    }
+  }
+
   // --- AI Latest: Hospitals by city with specializations ---
   if (req.method === "GET" && url.pathname === "/api/ai/latest") {
     const city = (url.searchParams.get("city") || "Vizag").trim();

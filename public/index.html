@@ -218,6 +218,24 @@
       </div>
     </header>
 
+    <div class="flex gap-2 mb-4" id="main-tabs">
+      <button type="button" class="chip active" data-maintab="dashboard">Dashboard</button>
+      <button type="button" class="chip" data-maintab="pubmed">PubMed</button>
+    </div>
+
+    <div class="panel hidden" id="pubmed-panel">
+      <div class="stats" style="margin-bottom:10px">
+        <span style="font-weight:700;font-size:15px">PubMed · Medicines & Research</span>
+        <span style="font-size:11px;color:#38bdf8">NCBI Live API</span>
+      </div>
+      <form id="pubmed-form" style="display:flex;gap:8px;margin-bottom:12px">
+        <input class="field" id="pubmed-query" type="text" placeholder="Search medicine or condition (e.g. paracetamol, diabetes)..." required>
+        <button class="btn btn-small" type="submit" style="background:linear-gradient(90deg,#6d5dfc,#38bdf8)">Search</button>
+      </form>
+      <div id="pubmed-status" style="font-size:12px;color:#9aa3c7;margin-bottom:8px"></div>
+      <div id="pubmed-results" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+    </div>
+
     <div class="panel hidden" id="messages-panel">
       <div class="stats" style="margin-bottom:8px">
         <span style="font-weight:600">Messages from Admin</span>
@@ -918,6 +936,62 @@
         aiHoverPop.classList.add("hidden");
       }
     });
+
+    // Main Dashboard / PubMed tab switcher
+    const pubmedPanel = document.getElementById("pubmed-panel");
+    const bookingDash = document.getElementById("booking-dashboard");
+    document.querySelectorAll("[data-maintab]").forEach((btn) => {
+      btn.onclick = () => {
+        document.querySelectorAll("[data-maintab]").forEach((b) => b.classList.toggle("active", b === btn));
+        const isPubMed = btn.dataset.maintab === "pubmed";
+        pubmedPanel.classList.toggle("hidden", !isPubMed);
+        bookingDash.classList.toggle("hidden", isPubMed);
+      };
+    });
+
+    document.getElementById("pubmed-form").onsubmit = async (e) => {
+      e.preventDefault();
+      const q = document.getElementById("pubmed-query").value.trim();
+      const status = document.getElementById("pubmed-status");
+      const box = document.getElementById("pubmed-results");
+      status.textContent = "Searching PubMed...";
+      box.innerHTML = "";
+      try {
+        const res = await fetch(`/api/pubmed?q=${encodeURIComponent(q)}`);
+        const data = await res.json();
+        if (!res.ok) {
+          status.textContent = data.error || "PubMed search failed.";
+          return;
+        }
+        const articles = data.articles || [];
+        status.textContent = articles.length ? `Showing ${articles.length} result(s) for "${q}"` : `No results found for "${q}".`;
+        articles.forEach((a) => {
+          const card = document.createElement("div");
+          card.style.padding = "12px";
+          card.style.borderRadius = "12px";
+          card.style.background = "rgba(255,255,255,0.04)";
+          card.style.border = "1px solid rgba(255,255,255,0.08)";
+          const link = document.createElement("a");
+          link.href = a.url;
+          link.target = "_blank";
+          link.rel = "noopener";
+          link.style.color = "#38bdf8";
+          link.style.fontWeight = "600";
+          link.style.fontSize = "13px";
+          link.style.textDecoration = "none";
+          link.textContent = a.title;
+          const meta = document.createElement("div");
+          meta.style.fontSize = "11px";
+          meta.style.color = "#9aa3c7";
+          meta.style.marginTop = "4px";
+          meta.textContent = [a.authors, a.journal, a.pubdate].filter(Boolean).join(" · ");
+          card.append(link, meta);
+          box.appendChild(card);
+        });
+      } catch {
+        status.textContent = "Network error while searching PubMed.";
+      }
+    };
 
     // Check server session cookie on load (works after Google Sign-In)
     (async () => {
