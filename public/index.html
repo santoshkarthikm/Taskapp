@@ -753,12 +753,16 @@
     }
 
     aiCitySelect.onchange = () => loadAiLatest(true);
-    aiHoverWrap.addEventListener("mouseenter", () => {
-      aiHoverPop.classList.remove("hidden");
-      loadAiLatest();
-    });
-    aiHoverWrap.addEventListener("mouseleave", () => {
-      aiHoverPop.classList.add("hidden");
+    document.getElementById("ai-hover-btn").onclick = (e) => {
+      e.stopPropagation();
+      const willOpen = aiHoverPop.classList.contains("hidden");
+      aiHoverPop.classList.toggle("hidden", !willOpen);
+      if (willOpen) loadAiLatest();
+    };
+    document.addEventListener("click", (e) => {
+      if (!aiHoverWrap.contains(e.target)) {
+        aiHoverPop.classList.add("hidden");
+      }
     });
 
     // Check server session cookie on load (works after Google Sign-In)
