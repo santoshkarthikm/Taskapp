@@ -632,6 +632,43 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
+  const adminDelMatch = url.pathname.match(/^\/api\/admin\/users\/([^/]+)$/);
+  if (adminDelMatch && req.method === "DELETE") {
+    const session = getSession(req);
+    if (!session || !isAdmin(session.userId)) return send(res, 403, { error: "Admin access required" });
+    const target = decodeURIComponent(adminDelMatch[1]);
+    if (isAdmin(target)) return send(res, 400, { error: "Cannot delete admin user" });
+
+    userRegistry.delete(target);
+    userMessages.delete(target);
+    for (const [sid, s] of sessions) {
+      if (s.userId === target || s.email === target) sessions.delete(sid);
+    }
+
+    let deletedTasks = 0;
+    if (firestore) {
+      try {
+        const snap = await firestore.collection("tasks").where("userId", "==", target).get();
+        const batch = firestore.batch();
+        snap.docs.forEach((doc) => {
+          batch.delete(doc.ref);
+          deletedTasks += 1;
+        });
+        if (deletedTasks > 0) await batch.commit();
+      } catch (e) {
+        console.error("[Admin Delete Firestore Error]", e.message);
+      }
+    } else {
+      const tasks = readTasks();
+      const kept = tasks.filter((t) => t.userId !== target);
+      deletedTasks = tasks.length - kept.length;
+      if (deletedTasks > 0) writeTasks(kept);
+    }
+
+    adminLog(`Deleted user ${target} (${deletedTasks} task(s) removed).`);
+    return send(res, 200, { ok: true, deletedTasks });
+  }
+
   // --- SSO token endpoints (shared auth for Jewellery ERP & Event ERP) ---
   if (req.method === "GET" && url.pathname === "/auth/sso/token") {
     const session = getSession(req);

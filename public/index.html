@@ -456,6 +456,20 @@
           loadAdminUsers();
         };
         tr.children[5].appendChild(btn);
+        if (u.role !== "admin") {
+          const delBtn = document.createElement("button");
+          delBtn.className = "mini danger";
+          delBtn.style.marginLeft = "6px";
+          delBtn.textContent = "Delete";
+          delBtn.onclick = async () => {
+            if (!confirm(`Delete user "${u.userId}" and all their tasks?`)) return;
+            const r = await fetch(`/api/admin/users/${encodeURIComponent(u.userId)}`, { method: "DELETE" });
+            const d = await r.json();
+            alert(r.ok ? `Deleted ${u.userId} (${d.deletedTasks || 0} task(s) removed).` : `Error: ${d.error || "Failed to delete"}`);
+            loadAdminUsers();
+          };
+          tr.children[5].appendChild(delBtn);
+        }
         tbody.appendChild(tr);
       }
     }
