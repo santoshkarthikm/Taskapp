@@ -517,6 +517,98 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
+  // --- AI Medicine Info Popup: Name, Allergy List & Company Name ---
+  if (req.method === "GET" && url.pathname === "/api/medicine/info") {
+    const name = (url.searchParams.get("name") || "").trim();
+    if (!name) return send(res, 400, { error: "Medicine name is required" });
+
+    const medInfoCatalog = {
+      paracetamol: {
+        name: "Paracetamol (Acetaminophen)",
+        company: "GSK (Crocin) / Micro Labs (Dolo-650)",
+        allergies: ["Hypersensitivity to acetaminophen", "Severe liver disease warning", "Rare skin rash / urticaria"],
+      },
+      amoxicillin: {
+        name: "Amoxicillin",
+        company: "GSK (Mox) / Cipla (Novamox)",
+        allergies: ["Penicillin allergy", "Cephalosporin cross-allergy", "Skin rash, hives, or anaphylaxis"],
+      },
+      ibuprofen: {
+        name: "Ibuprofen",
+        company: "Abbott (Brufen) / Cipla (Ibugesic)",
+        allergies: ["NSAID / Aspirin allergy", "Asthma flare-up sensitivity", "Stomach ulcer / bleeding risk"],
+      },
+      metformin: {
+        name: "Metformin",
+        company: "USV (Glycomet) / Merck (Glucophage)",
+        allergies: ["Metformin hypersensitivity", "Severe kidney impairment warning", "GI upset / nausea"],
+      },
+      cetirizine: {
+        name: "Cetirizine",
+        company: "Dr. Reddy's (Cetzine) / GSK (Zyrtec)",
+        allergies: ["Hydroxyzine / Piperazine allergy", "Drowsiness sensitivity", "Rare itching or swelling"],
+      },
+      pantoprazole: {
+        name: "Pantoprazole",
+        company: "Sun Pharma (Pantocid) / Alkem (Pan-40)",
+        allergies: ["PPI (Omeprazole/Pantoprazole) allergy", "Rare severe skin reaction", "Headache or dizziness"],
+      },
+      azithromycin: {
+        name: "Azithromycin",
+        company: "Pfizer (Zithromax) / Cipla (Azee)",
+        allergies: ["Macrolide antibiotic allergy", "Liver reaction sensitivity", "Heart rhythm (QT) warning"],
+      },
+      amlodipine: {
+        name: "Amlodipine",
+        company: "Pfizer (Norvasc) / Cipla (Amlopres)",
+        allergies: ["Dihydropyridine allergy", "Ankle swelling / flushing", "Dizziness on low BP"],
+      },
+    };
+
+    const key = name.toLowerCase();
+    let info = null;
+    for (const [k, v] of Object.entries(medInfoCatalog)) {
+      if (key.includes(k) || k.includes(key)) {
+        info = v;
+        break;
+      }
+    }
+
+    if (GEMINI_API_KEY) {
+      try {
+        const gRes = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: `Return raw JSON (no markdown) for the medicine "${name}" with exact keys: "name" (string), "company" (common manufacturers/brands string), and "allergies" (array of 3 short allergy/precaution strings).` }] }],
+            }),
+          }
+        );
+        const gData = await gRes.json();
+        const rawText = gData?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+        const match = rawText.match(/\{[\s\S]*\}/);
+        if (match) {
+          const parsed = JSON.parse(match[0]);
+          if (parsed.name && parsed.company && Array.isArray(parsed.allergies)) {
+            return send(res, 200, { ai: true, ...parsed });
+          }
+        }
+      } catch (e) {
+        console.error("[Medicine AI Error]", e.message);
+      }
+    }
+
+    if (info) return send(res, 200, { ai: false, ...info });
+    return send(res, 200, {
+      ai: false,
+      name,
+      company: "Consult pharmacist / manufacturer label (add GEMINI_API_KEY for live lookup)",
+      allergies: ["Check active ingredient allergy before use", "Stop immediately if rash or swelling occurs", "Consult a qualified doctor"],
+    });
+  }
+
   // --- PubMed Search API + AI Disease -> Related Medicines ---
   if (req.method === "GET" && url.pathname === "/api/pubmed") {
     const q = (url.searchParams.get("q") || "").trim();
