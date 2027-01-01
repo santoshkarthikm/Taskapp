@@ -277,7 +277,10 @@
             </div>
           </div>
 
-          <button type="button" class="btn" id="cb-submit" style="background:linear-gradient(90deg,#6d5dfc,#38bdf8)">Save Details</button>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <button type="button" class="btn" id="cb-submit" style="background:linear-gradient(90deg,#6d5dfc,#38bdf8)">Save Details</button>
+            <button type="button" class="btn btn-ghost" id="cb-delete" style="color:#f87171;border-color:rgba(248,113,113,0.4)">Delete / Remove</button>
+          </div>
         </div>
 
         <!-- Right Card: Booking / Empty Fields -->
@@ -315,7 +318,7 @@
 
           <button type="button" class="btn" id="bk-pdf" style="background:linear-gradient(90deg,#6d5dfc,#38bdf8)">Download A4 Prescription PDF</button>
           <button type="button" class="btn btn-ghost" id="bk-calendar">Add to calendar</button>
-          <button type="button" class="btn btn-ghost" id="bk-reset">Reschedule / Clear</button>
+          <button type="button" class="btn btn-ghost" id="bk-reset" style="color:#f87171;border-color:rgba(248,113,113,0.4)">Delete / Clear Booking</button>
         </div>
       </div>
     </div>
@@ -624,6 +627,12 @@
       const badge = document.getElementById("bk-status");
       badge.textContent = "Confirmed";
       alert("Details saved!");
+    };
+    document.getElementById("cb-delete").onclick = () => {
+      if (!confirm("Delete / remove all Checkout details?")) return;
+      ["cb-name", "cb-address", "cb-city", "cb-postcode", "cb-card", "cb-expiry", "cb-cvc"].forEach((id) => {
+        document.getElementById(id).value = "";
+      });
     };
     function generatePatientId() {
       const d = new Date().toISOString().slice(0, 10).replace(/-/g, "");
