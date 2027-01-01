@@ -246,35 +246,15 @@
 
     <div class="panel w-full" id="booking-dashboard" style="background:transparent;border:none;padding:0;box-shadow:none">
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 w-full">
-        <!-- Left Card: Checkout / Empty Form -->
+        <!-- Left Card: Payment (UPI / Pay at Merchant) -->
         <div style="background:#131626;border:1px solid rgba(255,255,255,0.08);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:14px">
-          <div style="display:flex;align-items:center;justify-content:space-between">
-            <span style="font-size:16px;font-weight:700">Checkout</span>
-          </div>
-
-          <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:14px;padding:12px">
-            <div style="font-size:11px;letter-spacing:0.08em;color:#8e98b5;margin-bottom:8px">DELIVERY</div>
-            <input class="field" id="cb-name" type="text" placeholder="Full name" style="margin-bottom:8px">
-            <input class="field" id="cb-address" type="text" placeholder="Street address" style="margin-bottom:8px">
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-              <input class="field" id="cb-city" type="text" placeholder="City">
-              <input class="field" id="cb-postcode" type="text" placeholder="Postcode">
-            </div>
-          </div>
-
           <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:14px;padding:12px">
             <div style="font-size:11px;letter-spacing:0.08em;color:#8e98b5;margin-bottom:8px">PAYMENT</div>
-            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px">
-              <button type="button" class="chip active" data-pay="Card">Card</button>
-              <button type="button" class="chip" data-pay="UPI">UPI</button>
-              <button type="button" class="chip" data-pay="Wallet">Wallet</button>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px">
+              <button type="button" class="chip active" data-pay="UPI">UPI</button>
               <button type="button" class="chip" data-pay="Merchant">Pay at Merchant</button>
             </div>
-            <input class="field" id="cb-card" type="text" placeholder="Card number" style="margin-bottom:8px">
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-              <input class="field" id="cb-expiry" type="text" placeholder="MM / YY">
-              <input class="field" id="cb-cvc" type="text" placeholder="CVC">
-            </div>
+            <input class="field" id="cb-card" type="text" placeholder="UPI ID (e.g. name@upi)">
           </div>
 
           <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
@@ -618,24 +598,13 @@
     document.querySelectorAll("[data-pay]").forEach((btn) => {
       btn.onclick = () => {
         document.querySelectorAll("[data-pay]").forEach((b) => b.classList.toggle("active", b === btn));
-        const mode = btn.dataset.pay;
-        const isMerchant = mode === "Merchant";
-        const cardInput = document.getElementById("cb-card");
-        const expiryInput = document.getElementById("cb-expiry");
-        const cvcInput = document.getElementById("cb-cvc");
-        [cardInput, expiryInput, cvcInput].forEach((el) => {
-          el.disabled = isMerchant;
-          el.style.opacity = isMerchant ? "0.45" : "1";
-          el.style.cursor = isMerchant ? "not-allowed" : "";
-          if (isMerchant) el.value = "";
-        });
-        cardInput.placeholder = isMerchant
-          ? "Pay directly at merchant"
-          : mode === "UPI"
-            ? "UPI ID (e.g. name@upi)"
-            : mode === "Wallet"
-              ? "Wallet phone / ID"
-              : "Card number";
+        const isMerchant = btn.dataset.pay === "Merchant";
+        const upiInput = document.getElementById("cb-card");
+        upiInput.disabled = isMerchant;
+        upiInput.style.opacity = isMerchant ? "0.45" : "1";
+        upiInput.style.cursor = isMerchant ? "not-allowed" : "";
+        if (isMerchant) upiInput.value = "";
+        upiInput.placeholder = isMerchant ? "Pay directly at merchant" : "UPI ID (e.g. name@upi)";
       };
     });
     document.getElementById("cb-submit").onclick = () => {
@@ -644,16 +613,14 @@
       alert("Details saved!");
     };
     document.getElementById("cb-pay").onclick = () => {
-      const activePay = document.querySelector("[data-pay].active")?.dataset.pay || "Card";
+      const activePay = document.querySelector("[data-pay].active")?.dataset.pay || "UPI";
       const badge = document.getElementById("bk-status");
       badge.textContent = activePay === "Merchant" ? "Pay at Merchant" : "Paid";
       alert(activePay === "Merchant" ? "Confirmed — Pay directly at merchant." : `Payment completed via ${activePay}!`);
     };
     document.getElementById("cb-delete").onclick = () => {
-      if (!confirm("Delete / remove all Checkout details?")) return;
-      ["cb-name", "cb-address", "cb-city", "cb-postcode", "cb-card", "cb-expiry", "cb-cvc"].forEach((id) => {
-        document.getElementById(id).value = "";
-      });
+      if (!confirm("Delete / remove payment details?")) return;
+      document.getElementById("cb-card").value = "";
     };
     function generatePatientId() {
       const d = new Date().toISOString().slice(0, 10).replace(/-/g, "");
