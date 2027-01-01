@@ -294,13 +294,18 @@
           </div>
 
           <div style="display:flex;flex-direction:column;gap:8px">
-            <input class="field" id="bk-service" type="text" placeholder="Service">
-            <input class="field" id="bk-specialist" type="text" placeholder="Specialist">
+            <input class="field" id="bk-patient-name" type="text" placeholder="Patient name">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+              <input class="field" id="bk-patient-mobile" type="tel" placeholder="Patient mobile number">
+              <input class="field" id="bk-patient-id" type="text" placeholder="Patient ID (auto)" readonly style="font-family:monospace;opacity:0.85">
+            </div>
+            <input class="field" id="bk-service" type="text" placeholder="Service / Specialization">
+            <input class="field" id="bk-specialist" type="text" placeholder="Specialist / Doctor">
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
               <input class="field" id="bk-date" type="text" placeholder="Date">
               <input class="field" id="bk-time" type="text" placeholder="Time">
             </div>
-            <input class="field" id="bk-location" type="text" placeholder="Location">
+            <input class="field" id="bk-location" type="text" placeholder="Hospital / Location">
           </div>
 
           <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:12px;padding:10px 12px">
@@ -308,7 +313,8 @@
             <input class="field" id="bk-ref" type="text" placeholder="Reference code" style="font-family:monospace">
           </div>
 
-          <button type="button" class="btn" id="bk-calendar" style="background:linear-gradient(90deg,#6d5dfc,#38bdf8)">Add to calendar</button>
+          <button type="button" class="btn" id="bk-pdf" style="background:linear-gradient(90deg,#6d5dfc,#38bdf8)">Download A4 Prescription PDF</button>
+          <button type="button" class="btn btn-ghost" id="bk-calendar">Add to calendar</button>
           <button type="button" class="btn btn-ghost" id="bk-reset">Reschedule / Clear</button>
         </div>
       </div>
@@ -619,13 +625,91 @@
       badge.textContent = "Confirmed";
       alert("Details saved!");
     };
+    function generatePatientId() {
+      const d = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+      const rand = Math.floor(1000 + Math.random() * 9000);
+      return `PT-${d}-${rand}`;
+    }
+
+    function ensurePatientId() {
+      const el = document.getElementById("bk-patient-id");
+      if (!el.value) el.value = generatePatientId();
+      return el.value;
+    }
+
+    document.getElementById("bk-patient-name").addEventListener("input", () => {
+      if (document.getElementById("bk-patient-name").value.trim()) ensurePatientId();
+    });
+
+    document.getElementById("bk-pdf").onclick = () => {
+      const patientName = document.getElementById("bk-patient-name").value.trim() || "—";
+      const patientMobile = document.getElementById("bk-patient-mobile").value.trim() || "—";
+      const patientId = ensurePatientId();
+      const service = document.getElementById("bk-service").value.trim() || "General Consultation";
+      const doctor = document.getElementById("bk-specialist").value.trim() || "—";
+      const date = document.getElementById("bk-date").value.trim() || new Date().toLocaleDateString("en-IN");
+      const time = document.getElementById("bk-time").value.trim() || "—";
+      const location = document.getElementById("bk-location").value.trim() || "—";
+      const ref = document.getElementById("bk-ref").value.trim() || "—";
+
+      const win = window.open("", "_blank");
+      if (!win) return alert("Please allow pop-ups to download the A4 Prescription PDF.");
+      win.document.write(`<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Prescription - ${patientId}</title>
+  <style>
+    @page { size: A4; margin: 18mm; }
+    body { font-family: Arial, sans-serif; color: #111827; margin: 0; padding: 0; }
+    .header { border-bottom: 2px solid #0284c7; padding-bottom: 12px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: flex-start; }
+    .hospital { font-size: 20px; font-weight: 700; color: #0284c7; }
+    .sub { font-size: 12px; color: #4b5563; margin-top: 3px; }
+    .badge { font-size: 12px; font-weight: 700; color: #0284c7; background: #e0f2fe; padding: 4px 10px; border-radius: 6px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 24px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px; margin-bottom: 24px; font-size: 13px; }
+    .label { font-size: 11px; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; }
+    .val { font-weight: 600; margin-top: 2px; }
+    .rx-title { font-size: 28px; font-weight: 700; color: #0284c7; margin: 10px 0; }
+    .rx-box { min-height: 120mm; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 16px; font-size: 13px; color: #64748b; }
+    .footer { margin-top: 28px; display: flex; justify-content: space-between; font-size: 12px; color: #4b5563; border-top: 1px solid #e2e8f0; padding-top: 12px; }
+    .sig { text-align: right; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <div class="hospital">${location}</div>
+      <div class="sub">${service} · ${doctor}</div>
+    </div>
+    <div class="badge">A4 PRESCRIPTION</div>
+  </div>
+  <div class="grid">
+    <div><div class="label">Patient Name</div><div class="val">${patientName}</div></div>
+    <div><div class="label">Patient ID</div><div class="val">${patientId}</div></div>
+    <div><div class="label">Mobile Number</div><div class="val">${patientMobile}</div></div>
+    <div><div class="label">Reference</div><div class="val">${ref}</div></div>
+    <div><div class="label">Date</div><div class="val">${date}</div></div>
+    <div><div class="label">Time</div><div class="val">${time}</div></div>
+  </div>
+  <div class="rx-title">Rx</div>
+  <div class="rx-box">Prescription notes / medicines:</div>
+  <div class="footer">
+    <div>Generated by Taskapp Healthcare Booking</div>
+    <div class="sig">_________________________<br>${doctor}</div>
+  </div>
+  <script>window.onload = () => { window.print(); };<\/script>
+</body>
+</html>`);
+      win.document.close();
+    };
+
     document.getElementById("bk-calendar").onclick = () => {
       const service = document.getElementById("bk-service").value || "Booking";
       const date = document.getElementById("bk-date").value || "";
       alert(`Added "${service}"${date ? ` (${date})` : ""} to calendar.`);
     };
     document.getElementById("bk-reset").onclick = () => {
-      ["bk-service", "bk-specialist", "bk-date", "bk-time", "bk-location", "bk-ref"].forEach((id) => {
+      ["bk-patient-name", "bk-patient-mobile", "bk-patient-id", "bk-service", "bk-specialist", "bk-date", "bk-time", "bk-location", "bk-ref"].forEach((id) => {
         document.getElementById(id).value = "";
       });
       document.getElementById("bk-status").textContent = "Pending";
