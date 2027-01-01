@@ -517,10 +517,99 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
-  // --- PubMed Search API (NCBI E-utilities, free, no key required) ---
+  // --- PubMed Search API + AI Disease -> Related Medicines ---
   if (req.method === "GET" && url.pathname === "/api/pubmed") {
     const q = (url.searchParams.get("q") || "").trim();
     if (!q) return send(res, 400, { error: "q (search term) is required" });
+
+    const localMedCatalog = {
+      fever: [
+        { name: "Paracetamol (Acetaminophen)", class: "Antipyretic / Analgesic", note: "Commonly used for fever and mild pain" },
+        { name: "Ibuprofen", class: "NSAID", note: "Reduces fever and inflammation" },
+      ],
+      diabetes: [
+        { name: "Metformin", class: "Biguanide", note: "First-line oral medicine for Type 2 diabetes" },
+        { name: "Glimepiride", class: "Sulfonylurea", note: "Helps lower blood glucose levels" },
+        { name: "Insulin", class: "Hormone", note: "Used for Type 1 and advanced Type 2 diabetes" },
+      ],
+      hypertension: [
+        { name: "Amlodipine", class: "Calcium Channel Blocker", note: "Relaxes blood vessels to lower BP" },
+        { name: "Losartan", class: "ARB", note: "Common blood pressure medicine" },
+        { name: "Telmisartan", class: "ARB", note: "Long-acting blood pressure control" },
+      ],
+      migraine: [
+        { name: "Sumatriptan", class: "Triptan", note: "Acute migraine relief" },
+        { name: "Naproxen", class: "NSAID", note: "Reduces migraine headache pain" },
+      ],
+      asthma: [
+        { name: "Salbutamol (Albuterol)", class: "Bronchodilator", note: "Quick-relief inhaler" },
+        { name: "Budesonide", class: "Corticosteroid", note: "Controller inhaler for airway inflammation" },
+      ],
+      cold: [
+        { name: "Cetirizine", class: "Antihistamine", note: "Helps sneezing and runny nose" },
+        { name: "Paracetamol", class: "Antipyretic", note: "Relieves body ache and fever" },
+      ],
+      cough: [
+        { name: "Dextromethorphan", class: "Antitussive", note: "Dry cough suppressant" },
+        { name: "Ambroxol", class: "Mucolytic", note: "Helps loosen mucus in wet cough" },
+      ],
+      acidity: [
+        { name: "Pantoprazole", class: "PPI", note: "Reduces stomach acid" },
+        { name: "Omeprazole", class: "PPI", note: "Treats acid reflux / GERD" },
+      ],
+      allergy: [
+        { name: "Cetirizine", class: "Antihistamine", note: "Relieves itching, rash, and sneezing" },
+        { name: "Montelukast", class: "Leukotriene Inhibitor", note: "Helps allergic rhinitis & asthma" },
+      ],
+      infection: [
+        { name: "Amoxicillin", class: "Antibiotic", note: "Prescription-only for bacterial infections" },
+        { name: "Azithromycin", class: "Antibiotic", note: "Prescription-only macrolide antibiotic" },
+      ],
+      pain: [
+        { name: "Paracetamol", class: "Analgesic", note: "Mild to moderate pain relief" },
+        { name: "Ibuprofen", class: "NSAID", note: "Pain and inflammation relief" },
+      ],
+      thyroid: [
+        { name: "Levothyroxine", class: "Thyroid Hormone", note: "Used for hypothyroidism" },
+      ],
+    };
+
+    const qLower = q.toLowerCase();
+    let medicines = [];
+    for (const [key, list] of Object.entries(localMedCatalog)) {
+      if (qLower.includes(key) || key.includes(qLower)) {
+        medicines.push(...list);
+      }
+    }
+    let usedAi = false;
+
+    if (GEMINI_API_KEY) {
+      try {
+        const gRes = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: `For the disease/symptom "${q}", list up to 5 commonly prescribed generic medicines as a raw JSON array of objects with keys "name", "class", and "note" (very short). No markdown.` }] }],
+            }),
+          }
+        );
+        const gData = await gRes.json();
+        const rawText = gData?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+        const match = rawText.match(/\[[\s\S]*\]/);
+        if (match) {
+          const parsed = JSON.parse(match[0]);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            medicines = parsed.slice(0, 6);
+            usedAi = true;
+          }
+        }
+      } catch (e) {
+        console.error("[PubMed AI Medicines Error]", e.message);
+      }
+    }
+
     try {
       const searchRes = await fetch(
         `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&retmode=json&retmax=6&term=${encodeURIComponent(q)}`,
@@ -528,7 +617,7 @@ const server = http.createServer(async (req, res) => {
       );
       const searchData = await searchRes.json();
       const ids = searchData?.esearchresult?.idlist || [];
-      if (ids.length === 0) return send(res, 200, { query: q, articles: [] });
+      if (ids.length === 0) return send(res, 200, { query: q, ai: usedAi, medicines, articles: [] });
 
       const sumRes = await fetch(
         `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&retmode=json&id=${ids.join(",")}`,
@@ -550,10 +639,10 @@ const server = http.createServer(async (req, res) => {
           };
         })
         .filter(Boolean);
-      return send(res, 200, { query: q, articles });
+      return send(res, 200, { query: q, ai: usedAi, medicines, articles });
     } catch (e) {
       console.error("[PubMed Error]", e.message);
-      return send(res, 502, { error: "Failed to fetch from PubMed" });
+      return send(res, 200, { query: q, ai: usedAi, medicines, articles: [] });
     }
   }
 

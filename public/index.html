@@ -233,6 +233,13 @@
         <button class="btn btn-small" type="submit" style="background:linear-gradient(90deg,#6d5dfc,#38bdf8)">Search</button>
       </form>
       <div id="pubmed-status" style="font-size:12px;color:#9aa3c7;margin-bottom:8px"></div>
+      <div id="pubmed-meds-wrap" class="hidden" style="margin-bottom:14px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+          <span style="font-size:12px;font-weight:700;color:#38bdf8;letter-spacing:0.06em;text-transform:uppercase">✨ Related Medicines</span>
+          <span style="font-size:10px;color:#fbbf24">For info only — consult a doctor</span>
+        </div>
+        <div id="pubmed-meds" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2"></div>
+      </div>
       <div id="pubmed-results" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
     </div>
 
@@ -953,8 +960,12 @@
       e.preventDefault();
       const q = document.getElementById("pubmed-query").value.trim();
       const status = document.getElementById("pubmed-status");
+      const medsWrap = document.getElementById("pubmed-meds-wrap");
+      const medsBox = document.getElementById("pubmed-meds");
       const box = document.getElementById("pubmed-results");
-      status.textContent = "Searching PubMed...";
+      status.textContent = "Searching AI medicines & PubMed...";
+      medsWrap.classList.add("hidden");
+      medsBox.innerHTML = "";
       box.innerHTML = "";
       try {
         const res = await fetch(`/api/pubmed?q=${encodeURIComponent(q)}`);
@@ -963,8 +974,35 @@
           status.textContent = data.error || "PubMed search failed.";
           return;
         }
+        const meds = data.medicines || [];
+        if (meds.length > 0) {
+          medsWrap.classList.remove("hidden");
+          meds.forEach((m) => {
+            const c = document.createElement("div");
+            c.style.padding = "10px";
+            c.style.borderRadius = "10px";
+            c.style.background = "rgba(56,189,248,0.08)";
+            c.style.border = "1px solid rgba(56,189,248,0.28)";
+            const name = document.createElement("div");
+            name.style.fontWeight = "700";
+            name.style.fontSize = "13px";
+            name.style.color = "#e9edff";
+            name.textContent = m.name;
+            const cls = document.createElement("div");
+            cls.style.fontSize = "11px";
+            cls.style.color = "#38bdf8";
+            cls.textContent = m.class || "";
+            const note = document.createElement("div");
+            note.style.fontSize = "11px";
+            note.style.color = "#9aa3c7";
+            note.style.marginTop = "2px";
+            note.textContent = m.note || "";
+            c.append(name, cls, note);
+            medsBox.appendChild(c);
+          });
+        }
         const articles = data.articles || [];
-        status.textContent = articles.length ? `Showing ${articles.length} result(s) for "${q}"` : `No results found for "${q}".`;
+        status.textContent = `${meds.length} medicine(s) · ${articles.length} PubMed article(s) for "${q}"`;
         articles.forEach((a) => {
           const card = document.createElement("div");
           card.style.padding = "12px";
