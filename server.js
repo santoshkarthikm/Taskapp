@@ -609,6 +609,41 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (info) return send(res, 200, { ai: false, ...info });
+
+    // Free openFDA Drug Label API fallback (works for almost any medicine, no key needed)
+    try {
+      const fdaRes = await fetch(
+        `https://api.fda.gov/drug/label.json?search=openfda.generic_name:"${encodeURIComponent(name)}"+OR+openfda.brand_name:"${encodeURIComponent(name)}"&limit=1`,
+        { signal: AbortSignal.timeout(6000) }
+      );
+      if (fdaRes.ok) {
+        const fdaData = await fdaRes.json();
+        const item = fdaData?.results?.[0];
+        if (item) {
+          const openfda = item.openfda || {};
+          const usageRaw = (item.indications_and_usage || item.purpose || [""])[0];
+          const usage = usageRaw.replace(/\s+/g, " ").trim().slice(0, 260) || "See FDA label for usage details.";
+          const brands = (openfda.brand_name || []).slice(0, 3).join(", ");
+          const makers = (openfda.manufacturer_name || []).slice(0, 3).join(", ");
+          const company = [makers, brands ? `(Brands: ${brands})` : ""].filter(Boolean).join(" ") || "See manufacturer label";
+          const warnRaw = (item.warnings || item.do_not_use || [""])[0].replace(/\s+/g, " ").trim();
+          const allergies = warnRaw
+            ? [warnRaw.slice(0, 140), "Check active ingredient allergy before use", "Consult a qualified doctor or pharmacist"]
+            : ["Check active ingredient allergy before use", "Stop immediately if rash or swelling occurs", "Consult a qualified doctor"];
+          return send(res, 200, {
+            ai: false,
+            source: "openFDA",
+            name: (openfda.generic_name && openfda.generic_name[0]) || name,
+            usage,
+            company,
+            allergies,
+          });
+        }
+      }
+    } catch (e) {
+      console.error("[openFDA Error]", e.message);
+    }
+
     return send(res, 200, {
       ai: false,
       name,
