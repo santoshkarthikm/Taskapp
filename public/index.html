@@ -338,8 +338,12 @@
       </form>
       <div id="med-suggestions" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px"></div>
       <div id="med-info-name" style="font-size:19px;font-weight:700;margin-bottom:10px">—</div>
+      <div style="background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.28);border-radius:12px;padding:10px 12px;margin-bottom:10px">
+        <div style="font-size:10px;letter-spacing:0.08em;color:#38bdf8;text-transform:uppercase">Usage</div>
+        <div id="med-info-usage" style="font-size:13px;margin-top:3px;color:#e9edff">—</div>
+      </div>
       <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:10px 12px;margin-bottom:10px">
-        <div style="font-size:10px;letter-spacing:0.08em;color:#9aa3c7;text-transform:uppercase">Company / Manufacturer</div>
+        <div style="font-size:10px;letter-spacing:0.08em;color:#9aa3c7;text-transform:uppercase">Available From (Company / Brands)</div>
         <div id="med-info-company" style="font-size:13px;font-weight:600;margin-top:3px">—</div>
       </div>
       <div style="background:rgba(248,113,113,0.08);border:1px solid rgba(248,113,113,0.28);border-radius:12px;padding:10px 12px">
@@ -743,8 +747,12 @@
       </form>
       <div id="med-suggestions" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px"></div>
       <div id="med-info-name" style="font-size:19px;font-weight:700;margin-bottom:10px">—</div>
+      <div style="background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.28);border-radius:12px;padding:10px 12px;margin-bottom:10px">
+        <div style="font-size:10px;letter-spacing:0.08em;color:#38bdf8;text-transform:uppercase">Usage</div>
+        <div id="med-info-usage" style="font-size:13px;margin-top:3px;color:#e9edff">—</div>
+      </div>
       <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:10px 12px;margin-bottom:10px">
-        <div style="font-size:10px;letter-spacing:0.08em;color:#9aa3c7;text-transform:uppercase">Company / Manufacturer</div>
+        <div style="font-size:10px;letter-spacing:0.08em;color:#9aa3c7;text-transform:uppercase">Available From (Company / Brands)</div>
         <div id="med-info-company" style="font-size:13px;font-weight:600;margin-top:3px">—</div>
       </div>
       <div style="background:rgba(248,113,113,0.08);border:1px solid rgba(248,113,113,0.28);border-radius:12px;padding:10px 12px">
@@ -985,12 +993,14 @@
     async function lookupMedicineInfo(name) {
       if (!name) return;
       document.getElementById("med-info-name").textContent = "Loading...";
+      document.getElementById("med-info-usage").textContent = "—";
       document.getElementById("med-info-company").textContent = "—";
       document.getElementById("med-info-allergies").innerHTML = "";
       try {
         const res = await fetch(`/api/medicine/info?name=${encodeURIComponent(name)}`);
         const data = await res.json();
         document.getElementById("med-info-name").textContent = data.name || name;
+        document.getElementById("med-info-usage").textContent = data.usage || "Consult your doctor or pharmacist for usage details.";
         document.getElementById("med-info-company").textContent = data.company || "Unknown";
         const ul = document.getElementById("med-info-allergies");
         (data.allergies || []).forEach((a) => {

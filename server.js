@@ -525,42 +525,50 @@ const server = http.createServer(async (req, res) => {
     const medInfoCatalog = {
       paracetamol: {
         name: "Paracetamol (Acetaminophen)",
-        company: "GSK (Crocin) / Micro Labs (Dolo-650)",
+        usage: "Used to reduce fever and relieve mild to moderate pain (headache, body ache, toothache).",
+        company: "GSK (Crocin) / Micro Labs (Dolo-650) / Apex Labs (P-650)",
         allergies: ["Hypersensitivity to acetaminophen", "Severe liver disease warning", "Rare skin rash / urticaria"],
       },
       amoxicillin: {
         name: "Amoxicillin",
-        company: "GSK (Mox) / Cipla (Novamox)",
+        usage: "Antibiotic used to treat bacterial infections (throat, ear, sinus, chest, skin, urinary).",
+        company: "GSK (Mox) / Cipla (Novamox) / Sun Pharma (Almox)",
         allergies: ["Penicillin allergy", "Cephalosporin cross-allergy", "Skin rash, hives, or anaphylaxis"],
       },
       ibuprofen: {
         name: "Ibuprofen",
-        company: "Abbott (Brufen) / Cipla (Ibugesic)",
+        usage: "Used to relieve pain, inflammation, swelling, and fever (joint pain, cramps, toothache).",
+        company: "Abbott (Brufen) / Cipla (Ibugesic) / Pfizer (Advil)",
         allergies: ["NSAID / Aspirin allergy", "Asthma flare-up sensitivity", "Stomach ulcer / bleeding risk"],
       },
       metformin: {
         name: "Metformin",
-        company: "USV (Glycomet) / Merck (Glucophage)",
+        usage: "First-line oral medicine used to control high blood sugar in Type 2 diabetes.",
+        company: "USV (Glycomet) / Merck (Glucophage) / Franco-Indian (Glyciphage)",
         allergies: ["Metformin hypersensitivity", "Severe kidney impairment warning", "GI upset / nausea"],
       },
       cetirizine: {
         name: "Cetirizine",
-        company: "Dr. Reddy's (Cetzine) / GSK (Zyrtec)",
+        usage: "Antihistamine used for allergy relief (sneezing, runny nose, itching, watery eyes, hives).",
+        company: "Dr. Reddy's (Cetzine) / GSK (Zyrtec) / UCB (Zyrtec)",
         allergies: ["Hydroxyzine / Piperazine allergy", "Drowsiness sensitivity", "Rare itching or swelling"],
       },
       pantoprazole: {
         name: "Pantoprazole",
-        company: "Sun Pharma (Pantocid) / Alkem (Pan-40)",
+        usage: "Reduces stomach acid; used for acidity, heartburn, GERD, and stomach ulcers.",
+        company: "Sun Pharma (Pantocid) / Alkem (Pan-40) / Aristo (Pantop)",
         allergies: ["PPI (Omeprazole/Pantoprazole) allergy", "Rare severe skin reaction", "Headache or dizziness"],
       },
       azithromycin: {
         name: "Azithromycin",
-        company: "Pfizer (Zithromax) / Cipla (Azee)",
+        usage: "Antibiotic used for respiratory, throat, ear, and certain skin bacterial infections.",
+        company: "Pfizer (Zithromax) / Cipla (Azee) / Alembic (Azithral)",
         allergies: ["Macrolide antibiotic allergy", "Liver reaction sensitivity", "Heart rhythm (QT) warning"],
       },
       amlodipine: {
         name: "Amlodipine",
-        company: "Pfizer (Norvasc) / Cipla (Amlopres)",
+        usage: "Used to lower high blood pressure (hypertension) and prevent chest pain (angina).",
+        company: "Pfizer (Norvasc) / Cipla (Amlopres) / Zydus (Amlodac)",
         allergies: ["Dihydropyridine allergy", "Ankle swelling / flushing", "Dizziness on low BP"],
       },
     };
@@ -582,7 +590,7 @@ const server = http.createServer(async (req, res) => {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              contents: [{ parts: [{ text: `Return raw JSON (no markdown) for the medicine "${name}" with exact keys: "name" (string), "company" (common manufacturers/brands string), and "allergies" (array of 3 short allergy/precaution strings).` }] }],
+              contents: [{ parts: [{ text: `Return raw JSON (no markdown) for the medicine "${name}" with exact keys: "name" (string), "usage" (1 short sentence), "company" (common manufacturers/brands string), and "allergies" (array of 3 short allergy/precaution strings).` }] }],
             }),
           }
         );
@@ -604,7 +612,8 @@ const server = http.createServer(async (req, res) => {
     return send(res, 200, {
       ai: false,
       name,
-      company: "Consult pharmacist / manufacturer label (add GEMINI_API_KEY for live lookup)",
+      usage: "Consult your doctor or pharmacist for dosage and usage instructions.",
+      company: "Check package label / pharmacy (add GEMINI_API_KEY for live lookup)",
       allergies: ["Check active ingredient allergy before use", "Stop immediately if rash or swelling occurs", "Consult a qualified doctor"],
     });
   }
