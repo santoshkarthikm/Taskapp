@@ -229,8 +229,8 @@
         <span style="font-size:11px;color:#38bdf8">NCBI Live API</span>
       </div>
       <form id="pubmed-form" style="display:flex;gap:8px;margin-bottom:12px">
-        <input class="field" id="pubmed-query" type="text" placeholder="Search medicine or condition (e.g. paracetamol, diabetes)..." required>
-        <button class="btn btn-small" type="submit" style="background:linear-gradient(90deg,#6d5dfc,#38bdf8)">Search</button>
+        <input class="field" id="pubmed-query" type="text" placeholder="Search medicines by disease name (e.g. fever, diabetes, migraine)..." required>
+        <button class="btn btn-small" type="submit" style="background:linear-gradient(90deg,#6d5dfc,#38bdf8);white-space:nowrap">Search Medicines</button>
       </form>
       <div id="pubmed-status" style="font-size:12px;color:#9aa3c7;margin-bottom:8px"></div>
       <div id="pubmed-meds-wrap" class="hidden" style="margin-bottom:14px">
@@ -953,6 +953,11 @@
         const isPubMed = btn.dataset.maintab === "pubmed";
         pubmedPanel.classList.toggle("hidden", !isPubMed);
         bookingDash.classList.toggle("hidden", isPubMed);
+        document.getElementById("ai-hover-wrap").classList.toggle("hidden", isPubMed);
+        if (isPubMed) {
+          document.getElementById("ai-hover-pop").classList.add("hidden");
+          document.getElementById("pubmed-query").focus();
+        }
       };
     });
 
