@@ -194,6 +194,7 @@
         </div>
       </div>
       <div class="flex items-center gap-2">
+        <button type="button" class="mini" id="header-ai-info-btn" style="background:linear-gradient(90deg,#10b981,#22d3ee);color:#fff;border:none;font-weight:600">✨ AI Info</button>
         <div id="ai-hover-wrap" class="relative">
           <button type="button" class="mini" id="ai-hover-btn" style="background:linear-gradient(90deg,#6d5dfc,#38bdf8);color:#fff;border:none;font-weight:600">✨ AI Latest</button>
           <div id="ai-hover-pop" class="hidden absolute right-0 mt-2 w-80 rounded-2xl p-4 shadow-2xl z-50" style="background:#131626;border:1px solid rgba(255,255,255,0.12)">
@@ -217,32 +218,6 @@
         <button class="mini" id="signout">Sign out</button>
       </div>
     </header>
-
-    <div class="flex gap-2 mb-4" id="main-tabs">
-      <button type="button" class="chip active" data-maintab="dashboard">Dashboard</button>
-      <button type="button" class="chip" data-maintab="pubmed">PubMed</button>
-    </div>
-
-    <div class="panel hidden" id="pubmed-panel">
-      <div class="stats" style="margin-bottom:10px">
-        <span style="font-weight:700;font-size:15px">PubMed · Medicines & Research</span>
-        <span style="font-size:11px;color:#38bdf8">NCBI Live API</span>
-      </div>
-      <form id="pubmed-form" style="display:flex;gap:8px;margin-bottom:12px">
-        <input class="field" id="pubmed-query" type="text" placeholder="Search medicine or disease (e.g. paracetamol, fever, diabetes)..." required>
-        <button class="btn btn-small" id="pubmed-ai-btn" type="button" style="background:linear-gradient(90deg,#10b981,#22d3ee);white-space:nowrap">✨ AI Info</button>
-        <button class="btn btn-small" type="submit" style="background:linear-gradient(90deg,#6d5dfc,#38bdf8);white-space:nowrap">Search Medicines</button>
-      </form>
-      <div id="pubmed-status" style="font-size:12px;color:#9aa3c7;margin-bottom:8px"></div>
-      <div id="pubmed-meds-wrap" class="hidden" style="margin-bottom:14px">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-          <span style="font-size:12px;font-weight:700;color:#38bdf8;letter-spacing:0.06em;text-transform:uppercase">✨ Related Medicines</span>
-          <span style="font-size:10px;color:#fbbf24">For info only — consult a doctor</span>
-        </div>
-        <div id="pubmed-meds" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2"></div>
-      </div>
-      <div id="pubmed-results" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
-    </div>
 
     <div class="panel hidden" id="messages-panel">
       <div class="stats" style="margin-bottom:8px">
@@ -357,6 +332,10 @@
         <span style="font-size:11px;font-weight:700;letter-spacing:0.08em;color:#38bdf8;text-transform:uppercase">✨ AI Medicine Info</span>
         <button type="button" class="mini" id="med-info-close">✕</button>
       </div>
+      <form id="med-info-search-form" style="display:flex;gap:8px;margin-bottom:12px">
+        <input class="field" id="med-info-input" type="text" placeholder="Type medicine name (e.g. paracetamol)..." required>
+        <button class="btn btn-small" type="submit" style="background:linear-gradient(90deg,#10b981,#22d3ee)">Lookup</button>
+      </form>
       <div id="med-info-name" style="font-size:19px;font-weight:700;margin-bottom:10px">—</div>
       <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:10px 12px;margin-bottom:10px">
         <div style="font-size:10px;letter-spacing:0.08em;color:#9aa3c7;text-transform:uppercase">Company / Manufacturer</div>
@@ -757,6 +736,10 @@
         <span style="font-size:11px;font-weight:700;letter-spacing:0.08em;color:#38bdf8;text-transform:uppercase">✨ AI Medicine Info</span>
         <button type="button" class="mini" id="med-info-close">✕</button>
       </div>
+      <form id="med-info-search-form" style="display:flex;gap:8px;margin-bottom:12px">
+        <input class="field" id="med-info-input" type="text" placeholder="Type medicine name (e.g. paracetamol)..." required>
+        <button class="btn btn-small" type="submit" style="background:linear-gradient(90deg,#10b981,#22d3ee)">Lookup</button>
+      </form>
       <div id="med-info-name" style="font-size:19px;font-weight:700;margin-bottom:10px">—</div>
       <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:10px 12px;margin-bottom:10px">
         <div style="font-size:10px;letter-spacing:0.08em;color:#9aa3c7;text-transform:uppercase">Company / Manufacturer</div>
@@ -985,34 +968,21 @@
       }
     });
 
-    // Main Dashboard / PubMed tab switcher
-    const pubmedPanel = document.getElementById("pubmed-panel");
-    const bookingDash = document.getElementById("booking-dashboard");
-    document.querySelectorAll("[data-maintab]").forEach((btn) => {
-      btn.onclick = () => {
-        document.querySelectorAll("[data-maintab]").forEach((b) => b.classList.toggle("active", b === btn));
-        const isPubMed = btn.dataset.maintab === "pubmed";
-        pubmedPanel.classList.toggle("hidden", !isPubMed);
-        bookingDash.classList.toggle("hidden", isPubMed);
-        document.getElementById("ai-hover-wrap").classList.toggle("hidden", isPubMed);
-        if (isPubMed) {
-          document.getElementById("ai-hover-pop").classList.add("hidden");
-          document.getElementById("pubmed-query").focus();
-        }
-      };
-    });
-
-    // AI Medicine Info Popup (Medicine Name, Allergy List & Company Name)
+    // Header AI Info button -> Medicine Name, Allergy List & Company popup
     const medInfoModal = document.getElementById("med-info-modal");
     document.getElementById("med-info-close").onclick = () => medInfoModal.classList.add("hidden");
     medInfoModal.onclick = (e) => { if (e.target === medInfoModal) medInfoModal.classList.add("hidden"); };
-    document.getElementById("pubmed-ai-btn").onclick = async () => {
-      const name = document.getElementById("pubmed-query").value.trim();
-      if (!name) return alert("Type a medicine name first (e.g. paracetamol, amoxicillin).");
+    document.getElementById("header-ai-info-btn").onclick = () => {
+      medInfoModal.classList.remove("hidden");
+      document.getElementById("med-info-input").focus();
+    };
+    document.getElementById("med-info-search-form").onsubmit = async (e) => {
+      e.preventDefault();
+      const name = document.getElementById("med-info-input").value.trim();
+      if (!name) return;
       document.getElementById("med-info-name").textContent = "Loading...";
       document.getElementById("med-info-company").textContent = "—";
       document.getElementById("med-info-allergies").innerHTML = "";
-      medInfoModal.classList.remove("hidden");
       try {
         const res = await fetch(`/api/medicine/info?name=${encodeURIComponent(name)}`);
         const data = await res.json();
@@ -1026,81 +996,6 @@
         });
       } catch {
         document.getElementById("med-info-name").textContent = "Could not load medicine info.";
-      }
-    };
-
-    document.getElementById("pubmed-form").onsubmit = async (e) => {
-      e.preventDefault();
-      const q = document.getElementById("pubmed-query").value.trim();
-      const status = document.getElementById("pubmed-status");
-      const medsWrap = document.getElementById("pubmed-meds-wrap");
-      const medsBox = document.getElementById("pubmed-meds");
-      const box = document.getElementById("pubmed-results");
-      status.textContent = "Searching AI medicines & PubMed...";
-      medsWrap.classList.add("hidden");
-      medsBox.innerHTML = "";
-      box.innerHTML = "";
-      try {
-        const res = await fetch(`/api/pubmed?q=${encodeURIComponent(q)}`);
-        const data = await res.json();
-        if (!res.ok) {
-          status.textContent = data.error || "PubMed search failed.";
-          return;
-        }
-        const meds = data.medicines || [];
-        if (meds.length > 0) {
-          medsWrap.classList.remove("hidden");
-          meds.forEach((m) => {
-            const c = document.createElement("div");
-            c.style.padding = "10px";
-            c.style.borderRadius = "10px";
-            c.style.background = "rgba(56,189,248,0.08)";
-            c.style.border = "1px solid rgba(56,189,248,0.28)";
-            const name = document.createElement("div");
-            name.style.fontWeight = "700";
-            name.style.fontSize = "13px";
-            name.style.color = "#e9edff";
-            name.textContent = m.name;
-            const cls = document.createElement("div");
-            cls.style.fontSize = "11px";
-            cls.style.color = "#38bdf8";
-            cls.textContent = m.class || "";
-            const note = document.createElement("div");
-            note.style.fontSize = "11px";
-            note.style.color = "#9aa3c7";
-            note.style.marginTop = "2px";
-            note.textContent = m.note || "";
-            c.append(name, cls, note);
-            medsBox.appendChild(c);
-          });
-        }
-        const articles = data.articles || [];
-        status.textContent = `${meds.length} medicine(s) · ${articles.length} PubMed article(s) for "${q}"`;
-        articles.forEach((a) => {
-          const card = document.createElement("div");
-          card.style.padding = "12px";
-          card.style.borderRadius = "12px";
-          card.style.background = "rgba(255,255,255,0.04)";
-          card.style.border = "1px solid rgba(255,255,255,0.08)";
-          const link = document.createElement("a");
-          link.href = a.url;
-          link.target = "_blank";
-          link.rel = "noopener";
-          link.style.color = "#38bdf8";
-          link.style.fontWeight = "600";
-          link.style.fontSize = "13px";
-          link.style.textDecoration = "none";
-          link.textContent = a.title;
-          const meta = document.createElement("div");
-          meta.style.fontSize = "11px";
-          meta.style.color = "#9aa3c7";
-          meta.style.marginTop = "4px";
-          meta.textContent = [a.authors, a.journal, a.pubdate].filter(Boolean).join(" · ");
-          card.append(link, meta);
-          box.appendChild(card);
-        });
-      } catch {
-        status.textContent = "Network error while searching PubMed.";
       }
     };
 
