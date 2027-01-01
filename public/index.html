@@ -257,11 +257,7 @@
             <input class="field" id="cb-card" type="text" placeholder="UPI ID (e.g. name@upi)">
           </div>
 
-          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
-            <button type="button" class="btn" id="cb-submit" style="background:linear-gradient(90deg,#6d5dfc,#38bdf8)">Save Details</button>
-            <button type="button" class="btn" id="cb-pay" style="background:linear-gradient(90deg,#10b981,#22d3ee)">Pay</button>
-            <button type="button" class="btn btn-ghost" id="cb-delete" style="color:#f87171;border-color:rgba(248,113,113,0.4)">Delete / Remove</button>
-          </div>
+          <button type="button" class="btn" id="cb-pay" style="background:linear-gradient(90deg,#10b981,#22d3ee)">Pay</button>
         </div>
 
         <!-- Right Card: Booking / Empty Fields -->
@@ -607,20 +603,11 @@
         upiInput.placeholder = isMerchant ? "Pay directly at merchant" : "UPI ID (e.g. name@upi)";
       };
     });
-    document.getElementById("cb-submit").onclick = () => {
-      const badge = document.getElementById("bk-status");
-      badge.textContent = "Confirmed";
-      alert("Details saved!");
-    };
     document.getElementById("cb-pay").onclick = () => {
       const activePay = document.querySelector("[data-pay].active")?.dataset.pay || "UPI";
       const badge = document.getElementById("bk-status");
       badge.textContent = activePay === "Merchant" ? "Pay at Merchant" : "Paid";
       alert(activePay === "Merchant" ? "Confirmed — Pay directly at merchant." : `Payment completed via ${activePay}!`);
-    };
-    document.getElementById("cb-delete").onclick = () => {
-      if (!confirm("Delete / remove payment details?")) return;
-      document.getElementById("cb-card").value = "";
     };
     function generatePatientId() {
       const d = new Date().toISOString().slice(0, 10).replace(/-/g, "");
