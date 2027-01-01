@@ -194,7 +194,7 @@
         </div>
       </div>
       <div class="flex items-center gap-2">
-        <button type="button" class="mini" id="header-ai-info-btn" style="background:linear-gradient(90deg,#10b981,#22d3ee);color:#fff;border:none;font-weight:600">✨ AI Info</button>
+        <button type="button" class="mini" id="header-ai-info-btn" style="background:linear-gradient(90deg,#10b981,#22d3ee);color:#fff;border:none;font-weight:600">✨ AI Medical Suggestions</button>
         <div id="ai-hover-wrap" class="relative">
           <button type="button" class="mini" id="ai-hover-btn" style="background:linear-gradient(90deg,#6d5dfc,#38bdf8);color:#fff;border:none;font-weight:600">✨ AI Latest</button>
           <div id="ai-hover-pop" class="hidden absolute right-0 mt-2 w-80 rounded-2xl p-4 shadow-2xl z-50" style="background:#131626;border:1px solid rgba(255,255,255,0.12)">
@@ -329,13 +329,14 @@
   <div id="med-info-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" style="background:rgba(0,0,0,0.65);backdrop-filter:blur(4px)">
     <div style="width:100%;max-width:420px;background:#131626;border:1px solid rgba(56,189,248,0.35);border-radius:20px;padding:20px">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-        <span style="font-size:11px;font-weight:700;letter-spacing:0.08em;color:#38bdf8;text-transform:uppercase">✨ AI Medicine Info</span>
+        <span style="font-size:11px;font-weight:700;letter-spacing:0.08em;color:#38bdf8;text-transform:uppercase">✨ AI Medical Suggestions</span>
         <button type="button" class="mini" id="med-info-close">✕</button>
       </div>
-      <form id="med-info-search-form" style="display:flex;gap:8px;margin-bottom:12px">
-        <input class="field" id="med-info-input" type="text" placeholder="Type medicine name (e.g. paracetamol)..." required>
+      <form id="med-info-search-form" style="display:flex;gap:8px;margin-bottom:8px">
+        <input class="field" id="med-info-input" type="text" placeholder="Type 3+ letters (e.g. par, amo, ibu)..." autocomplete="off" required>
         <button class="btn btn-small" type="submit" style="background:linear-gradient(90deg,#10b981,#22d3ee)">Lookup</button>
       </form>
+      <div id="med-suggestions" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px"></div>
       <div id="med-info-name" style="font-size:19px;font-weight:700;margin-bottom:10px">—</div>
       <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:10px 12px;margin-bottom:10px">
         <div style="font-size:10px;letter-spacing:0.08em;color:#9aa3c7;text-transform:uppercase">Company / Manufacturer</div>
@@ -733,13 +734,14 @@
   <div id="med-info-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" style="background:rgba(0,0,0,0.65);backdrop-filter:blur(4px)">
     <div style="width:100%;max-width:420px;background:#131626;border:1px solid rgba(56,189,248,0.35);border-radius:20px;padding:20px">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-        <span style="font-size:11px;font-weight:700;letter-spacing:0.08em;color:#38bdf8;text-transform:uppercase">✨ AI Medicine Info</span>
+        <span style="font-size:11px;font-weight:700;letter-spacing:0.08em;color:#38bdf8;text-transform:uppercase">✨ AI Medical Suggestions</span>
         <button type="button" class="mini" id="med-info-close">✕</button>
       </div>
-      <form id="med-info-search-form" style="display:flex;gap:8px;margin-bottom:12px">
-        <input class="field" id="med-info-input" type="text" placeholder="Type medicine name (e.g. paracetamol)..." required>
+      <form id="med-info-search-form" style="display:flex;gap:8px;margin-bottom:8px">
+        <input class="field" id="med-info-input" type="text" placeholder="Type 3+ letters (e.g. par, amo, ibu)..." autocomplete="off" required>
         <button class="btn btn-small" type="submit" style="background:linear-gradient(90deg,#10b981,#22d3ee)">Lookup</button>
       </form>
+      <div id="med-suggestions" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px"></div>
       <div id="med-info-name" style="font-size:19px;font-weight:700;margin-bottom:10px">—</div>
       <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:10px 12px;margin-bottom:10px">
         <div style="font-size:10px;letter-spacing:0.08em;color:#9aa3c7;text-transform:uppercase">Company / Manufacturer</div>
@@ -968,17 +970,19 @@
       }
     });
 
-    // Header AI Info button -> Medicine Name, Allergy List & Company popup
+    // Header AI Medical Suggestions button -> 3-letter autocomplete + popup
+    const knownMedicines = [
+      "Paracetamol", "Amoxicillin", "Ibuprofen", "Metformin", "Cetirizine",
+      "Pantoprazole", "Azithromycin", "Amlodipine", "Omeprazole", "Losartan",
+      "Telmisartan", "Glimepiride", "Sumatriptan", "Naproxen", "Salbutamol",
+      "Budesonide", "Montelukast", "Dextromethorphan", "Ambroxol", "Levothyroxine",
+      "Aspirin", "Diclofenac", "Dolo 650", "Crocin", "Augmentin", "Allegra",
+    ];
     const medInfoModal = document.getElementById("med-info-modal");
-    document.getElementById("med-info-close").onclick = () => medInfoModal.classList.add("hidden");
-    medInfoModal.onclick = (e) => { if (e.target === medInfoModal) medInfoModal.classList.add("hidden"); };
-    document.getElementById("header-ai-info-btn").onclick = () => {
-      medInfoModal.classList.remove("hidden");
-      document.getElementById("med-info-input").focus();
-    };
-    document.getElementById("med-info-search-form").onsubmit = async (e) => {
-      e.preventDefault();
-      const name = document.getElementById("med-info-input").value.trim();
+    const medInfoInput = document.getElementById("med-info-input");
+    const medSuggestionsBox = document.getElementById("med-suggestions");
+
+    async function lookupMedicineInfo(name) {
       if (!name) return;
       document.getElementById("med-info-name").textContent = "Loading...";
       document.getElementById("med-info-company").textContent = "—";
@@ -997,6 +1001,42 @@
       } catch {
         document.getElementById("med-info-name").textContent = "Could not load medicine info.";
       }
+    }
+
+    medInfoInput.addEventListener("input", () => {
+      const q = medInfoInput.value.trim().toLowerCase();
+      medSuggestionsBox.innerHTML = "";
+      if (q.length < 3) return;
+      const matches = knownMedicines.filter((m) => m.toLowerCase().includes(q)).slice(0, 6);
+      matches.forEach((m) => {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "mini";
+        chip.style.borderRadius = "999px";
+        chip.style.fontSize = "11px";
+        chip.style.padding = "4px 10px";
+        chip.style.color = "#38bdf8";
+        chip.style.borderColor = "rgba(56,189,248,0.4)";
+        chip.textContent = m;
+        chip.onclick = () => {
+          medInfoInput.value = m;
+          medSuggestionsBox.innerHTML = "";
+          lookupMedicineInfo(m);
+        };
+        medSuggestionsBox.appendChild(chip);
+      });
+    });
+
+    document.getElementById("med-info-close").onclick = () => medInfoModal.classList.add("hidden");
+    medInfoModal.onclick = (e) => { if (e.target === medInfoModal) medInfoModal.classList.add("hidden"); };
+    document.getElementById("header-ai-info-btn").onclick = () => {
+      medInfoModal.classList.remove("hidden");
+      medInfoInput.focus();
+    };
+    document.getElementById("med-info-search-form").onsubmit = (e) => {
+      e.preventDefault();
+      medSuggestionsBox.innerHTML = "";
+      lookupMedicineInfo(medInfoInput.value.trim());
     };
 
     // Check server session cookie on load (works after Google Sign-In)
