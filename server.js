@@ -203,6 +203,42 @@ function getClientIp(req) {
   return (forwarded ? forwarded.split(",")[0].trim() : req.socket.remoteAddress) || "unknown";
 }
 
+function isTaskOverdue(task) {
+  if (!task || task.done || !task.dueDate) return false;
+  const today = new Date().toISOString().slice(0, 10);
+  return task.dueDate < today;
+}
+
+async function cleanupOverdueTasks() {
+  if (firestore) {
+    try {
+      const snap = await firestore.collection("tasks").get();
+      let deleted = 0;
+      const batch = firestore.batch();
+      snap.docs.forEach((doc) => {
+        if (isTaskOverdue(doc.data())) {
+          batch.delete(doc.ref);
+          deleted += 1;
+        }
+      });
+      if (deleted > 0) {
+        await batch.commit();
+        console.log(`[Cleanup] Deleted ${deleted} overdue Firestore task(s).`);
+      }
+    } catch (e) {
+      console.error("[Cleanup Error]", e.message);
+    }
+    return;
+  }
+  const tasks = readTasks();
+  const kept = tasks.filter((t) => !isTaskOverdue(t));
+  const deleted = tasks.length - kept.length;
+  if (deleted > 0) {
+    writeTasks(kept);
+    console.log(`[Cleanup] Deleted ${deleted} overdue local task(s).`);
+  }
+}
+
 function readTasks() {
   if (!fs.existsSync(DB_FILE)) return [];
   return JSON.parse(fs.readFileSync(DB_FILE, "utf8"));
@@ -479,6 +515,38 @@ const server = http.createServer(async (req, res) => {
     } catch {
       return send(res, 400, { error: "Invalid request body" });
     }
+  }
+
+  // --- AI Latest: Hospitals by city with specializations ---
+  if (req.method === "GET" && url.pathname === "/api/ai/latest") {
+    const city = (url.searchParams.get("city") || "Vizag").trim();
+    const hospitalCatalog = {
+      vizag: [
+        { name: "Apollo Hospitals, Health City", specialization: "Cardiology & Multi-Specialty", doctor: "Dr. Ravi Kumar", location: "Arilova, Vizag" },
+        { name: "CARE Hospitals", specialization: "Neurology & Cardiac Care", doctor: "Dr. Lakshmi Narayana", location: "Ramnagar, Vizag" },
+        { name: "KIMS ICON Hospital", specialization: "Orthopedics & Oncology", doctor: "Dr. Srinivas Rao", location: "Sheela Nagar, Vizag" },
+        { name: "SevenHills Hospital", specialization: "General Medicine & Pediatrics", doctor: "Dr. Padma Priya", location: "Rockdale Layout, Vizag" },
+        { name: "Medicover Hospitals", specialization: "Gastroenterology & Nephrology", doctor: "Dr. Mahesh Babu", location: "MVP Colony, Vizag" },
+        { name: "Queen's NRI Hospital", specialization: "ENT, Dermatology & Surgery", doctor: "Dr. Anitha Reddy", location: "Seethammadhara, Vizag" },
+      ],
+      hyderabad: [
+        { name: "Apollo Hospitals, Jubilee Hills", specialization: "Cardiology & Oncology", doctor: "Dr. Pratap Reddy", location: "Jubilee Hills, Hyderabad" },
+        { name: "Yashoda Hospitals", specialization: "Neurology & Pulmonology", doctor: "Dr. Suresh Rao", location: "Somajiguda, Hyderabad" },
+        { name: "KIMS Hospitals", specialization: "Orthopedics & Transplants", doctor: "Dr. Bhaskar Rao", location: "Secunderabad, Hyderabad" },
+      ],
+      vijayawada: [
+        { name: "Manipal Hospital", specialization: "Cardiology & Multi-Specialty", doctor: "Dr. Kiran Kumar", location: "Tadepalli, Vijayawada" },
+        { name: "Ramesh Hospitals", specialization: "Cardiac & Critical Care", doctor: "Dr. Ramesh Babu", location: "Gurunanak Colony, Vijayawada" },
+      ],
+    };
+    const key = city.toLowerCase().includes("visakha") ? "vizag" : city.toLowerCase();
+    const fallbackItems = hospitalCatalog[key] || hospitalCatalog.vizag;
+
+    return send(res, 200, {
+      ai: false,
+      city,
+      items: fallbackItems,
+    });
   }
 
   // --- Current user endpoint ---
@@ -811,6 +879,7 @@ const server = http.createServer(async (req, res) => {
     try {
       const col = firestore.collection("tasks");
       if (req.method === "GET" && url.pathname === "/api/tasks") {
+        await cleanupOverdueTasks();
         const snap = await col.where("userId", "==", userId).get();
         const mine = snap.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
         return send(res, 200, mine);
@@ -855,7 +924,9 @@ const server = http.createServer(async (req, res) => {
 
   try {
     if (req.method === "GET" && url.pathname === "/api/tasks") {
-      return send(res, 200, mine);
+      await cleanupOverdueTasks();
+      const refreshed = readTasks().filter((t) => t.userId === userId);
+      return send(res, 200, refreshed);
     }
     if (req.method === "POST" && url.pathname === "/api/tasks") {
       const body = await readBody(req);
@@ -893,6 +964,8 @@ server.listen(PORT, () => {
   console.log(`Task app running at http://localhost:${PORT}`);
   adminLog(`Admin role enabled for: ${ADMIN_USERS.join(", ")}`);
   adminLog("Type 'help' in this terminal for admin-only commands.");
+  cleanupOverdueTasks();
+  setInterval(cleanupOverdueTasks, 60 * 60 * 1000);
 });
 
 // Admin-only interactive terminal control (output stays in terminal only)

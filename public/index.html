@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Task App · AI</title>
+  <script src="https://cdn.tailwindcss.com"></script>
   <style>
     :root {
       --bg: #0b0f1e;
@@ -183,7 +184,7 @@
   </section>
 
   <!-- Task app -->
-  <section id="app" class="hidden">
+  <section id="app" class="hidden w-full max-w-none px-6 lg:px-10 py-6" style="max-width:none;width:100%">
     <header class="top">
       <div class="brand">
         <div class="orb"></div>
@@ -192,7 +193,28 @@
           <div class="who" id="who"></div>
         </div>
       </div>
-      <button class="mini" id="signout">Sign out</button>
+      <div class="flex items-center gap-2">
+        <div id="ai-hover-wrap" class="relative">
+          <button type="button" class="mini" id="ai-hover-btn" style="background:linear-gradient(90deg,#6d5dfc,#38bdf8);color:#fff;border:none;font-weight:600">✨ AI Latest</button>
+          <div id="ai-hover-pop" class="hidden absolute right-0 mt-2 w-80 rounded-2xl p-4 shadow-2xl z-50" style="background:#131626;border:1px solid rgba(255,255,255,0.12)">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="text-xs font-semibold tracking-wider uppercase" style="color:#38bdf8">Hospitals</span>
+              <select id="ai-city-select" aria-label="Select city" class="mini" style="background:#0b0f1e;color:#e9edff;font-size:11px;padding:3px 6px;border-radius:8px;cursor:pointer">
+                <option value="Vizag">Vizag</option>
+                <option value="Hyderabad">Hyderabad</option>
+                <option value="Vijayawada">Vijayawada</option>
+              </select>
+            </div>
+            <div id="ai-hover-src" class="text-[10px] mb-2" style="color:#9aa3c7">Click a hospital to auto-fill Booking</div>
+            <div id="ai-hover-list" class="flex flex-col gap-2 text-xs max-h-72 overflow-y-auto"></div>
+          </div>
+        </div>
+        <select id="view-mode" aria-label="Screen size" class="mini" style="background:#131626;color:#e9edff;padding:6px 10px;border-radius:10px;cursor:pointer">
+          <option value="laptop">Laptop</option>
+          <option value="mobile">Mobile</option>
+        </select>
+        <button class="mini" id="signout">Sign out</button>
+      </div>
     </header>
 
     <div class="panel hidden" id="messages-panel">
@@ -220,6 +242,76 @@
         </thead>
         <tbody id="admin-users-tbody"></tbody>
       </table>
+    </div>
+
+    <div class="panel w-full" id="booking-dashboard" style="background:transparent;border:none;padding:0;box-shadow:none">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 w-full">
+        <!-- Left Card: Checkout / Empty Form -->
+        <div style="background:#131626;border:1px solid rgba(255,255,255,0.08);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:14px">
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <span style="font-size:16px;font-weight:700">Checkout</span>
+          </div>
+
+          <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:14px;padding:12px">
+            <div style="font-size:11px;letter-spacing:0.08em;color:#8e98b5;margin-bottom:8px">DELIVERY</div>
+            <input class="field" id="cb-name" type="text" placeholder="Full name" style="margin-bottom:8px">
+            <input class="field" id="cb-address" type="text" placeholder="Street address" style="margin-bottom:8px">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+              <input class="field" id="cb-city" type="text" placeholder="City">
+              <input class="field" id="cb-postcode" type="text" placeholder="Postcode">
+            </div>
+          </div>
+
+          <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:14px;padding:12px">
+            <div style="font-size:11px;letter-spacing:0.08em;color:#8e98b5;margin-bottom:8px">PAYMENT</div>
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px">
+              <button type="button" class="chip active" data-pay="Card">Card</button>
+              <button type="button" class="chip" data-pay="UPI">UPI</button>
+              <button type="button" class="chip" data-pay="Wallet">Wallet</button>
+              <button type="button" class="chip" data-pay="Merchant">Pay at Merchant</button>
+            </div>
+            <input class="field" id="cb-card" type="text" placeholder="Card number" style="margin-bottom:8px">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+              <input class="field" id="cb-expiry" type="text" placeholder="MM / YY">
+              <input class="field" id="cb-cvc" type="text" placeholder="CVC">
+            </div>
+          </div>
+
+          <button type="button" class="btn" id="cb-submit" style="background:linear-gradient(90deg,#6d5dfc,#38bdf8)">Save Details</button>
+        </div>
+
+        <!-- Right Card: Booking / Empty Fields -->
+        <div style="background:#131626;border:1px solid rgba(255,255,255,0.08);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:14px">
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <span style="font-size:16px;font-weight:700">Booking</span>
+            <span id="bk-status" style="font-size:11px;padding:3px 10px;border-radius:999px;border:1px solid #38bdf8;color:#38bdf8">Pending</span>
+          </div>
+
+          <div style="text-align:center;padding:8px 0">
+            <div style="width:48px;height:48px;margin:0 auto 10px;border-radius:50%;background:linear-gradient(135deg,#6d5dfc,#38bdf8);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700">✓</div>
+            <div style="font-size:18px;font-weight:700">Booking Details</div>
+            <div style="font-size:12px;color:#8e98b5">Fill in your booking information below.</div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <input class="field" id="bk-service" type="text" placeholder="Service">
+            <input class="field" id="bk-specialist" type="text" placeholder="Specialist">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+              <input class="field" id="bk-date" type="text" placeholder="Date">
+              <input class="field" id="bk-time" type="text" placeholder="Time">
+            </div>
+            <input class="field" id="bk-location" type="text" placeholder="Location">
+          </div>
+
+          <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:12px;padding:10px 12px">
+            <div style="font-size:10px;letter-spacing:0.08em;color:#8e98b5;margin-bottom:4px">REFERENCE</div>
+            <input class="field" id="bk-ref" type="text" placeholder="Reference code" style="font-family:monospace">
+          </div>
+
+          <button type="button" class="btn" id="bk-calendar" style="background:linear-gradient(90deg,#6d5dfc,#38bdf8)">Add to calendar</button>
+          <button type="button" class="btn btn-ghost" id="bk-reset">Reschedule / Clear</button>
+        </div>
+      </div>
     </div>
 
     <div class="panel">
@@ -497,6 +589,177 @@
       e.target.reset();
       load();
     };
+
+    // Payment toggle tabs & Booking controls
+    document.querySelectorAll("[data-pay]").forEach((btn) => {
+      btn.onclick = () => {
+        document.querySelectorAll("[data-pay]").forEach((b) => b.classList.toggle("active", b === btn));
+        const mode = btn.dataset.pay;
+        const isMerchant = mode === "Merchant";
+        const cardInput = document.getElementById("cb-card");
+        const expiryInput = document.getElementById("cb-expiry");
+        const cvcInput = document.getElementById("cb-cvc");
+        [cardInput, expiryInput, cvcInput].forEach((el) => {
+          el.disabled = isMerchant;
+          el.style.opacity = isMerchant ? "0.45" : "1";
+          el.style.cursor = isMerchant ? "not-allowed" : "";
+          if (isMerchant) el.value = "";
+        });
+        cardInput.placeholder = isMerchant
+          ? "Pay directly at merchant"
+          : mode === "UPI"
+            ? "UPI ID (e.g. name@upi)"
+            : mode === "Wallet"
+              ? "Wallet phone / ID"
+              : "Card number";
+      };
+    });
+    document.getElementById("cb-submit").onclick = () => {
+      const badge = document.getElementById("bk-status");
+      badge.textContent = "Confirmed";
+      alert("Details saved!");
+    };
+    document.getElementById("bk-calendar").onclick = () => {
+      const service = document.getElementById("bk-service").value || "Booking";
+      const date = document.getElementById("bk-date").value || "";
+      alert(`Added "${service}"${date ? ` (${date})` : ""} to calendar.`);
+    };
+    document.getElementById("bk-reset").onclick = () => {
+      ["bk-service", "bk-specialist", "bk-date", "bk-time", "bk-location", "bk-ref"].forEach((id) => {
+        document.getElementById(id).value = "";
+      });
+      document.getElementById("bk-status").textContent = "Pending";
+    };
+
+    // Laptop / Mobile preview switcher
+    const viewModeSelect = document.getElementById("view-mode");
+    const bookingGrid = document.querySelector("#booking-dashboard > div");
+    viewModeSelect.onchange = () => {
+      const isMobile = viewModeSelect.value === "mobile";
+      if (isMobile) {
+        appSection.style.maxWidth = "390px";
+        appSection.style.margin = "24px auto";
+        appSection.style.borderRadius = "36px";
+        appSection.style.border = "4px solid #334155";
+        appSection.style.boxShadow = "0 25px 60px rgba(0,0,0,0.65)";
+        appSection.style.background = "#0b0f1e";
+        appSection.style.padding = "18px 14px";
+        bookingGrid.classList.remove("lg:grid-cols-2");
+        bookingGrid.classList.add("grid-cols-1");
+      } else {
+        appSection.style.maxWidth = "none";
+        appSection.style.margin = "";
+        appSection.style.borderRadius = "";
+        appSection.style.border = "";
+        appSection.style.boxShadow = "";
+        appSection.style.background = "";
+        appSection.style.padding = "";
+        bookingGrid.classList.remove("grid-cols-1");
+        bookingGrid.classList.add("lg:grid-cols-2");
+        bookingGrid.classList.add("grid-cols-1");
+      }
+    };
+
+    // AI Latest: City hospital selector -> auto-fills Booking Details card
+    const aiHoverWrap = document.getElementById("ai-hover-wrap");
+    const aiHoverPop = document.getElementById("ai-hover-pop");
+    const aiHoverList = document.getElementById("ai-hover-list");
+    const aiCitySelect = document.getElementById("ai-city-select");
+    let aiLastCity = "";
+
+    function fillBookingFromHospital(h) {
+      const today = new Date();
+      const dateStr = today.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+      const refCode = `BK-${today.toISOString().slice(0, 10).replace(/-/g, "")}-${Math.floor(1000 + Math.random() * 9000)}`;
+      document.getElementById("bk-service").value = h.specialization || "Consultation";
+      document.getElementById("bk-specialist").value = h.doctor || "";
+      document.getElementById("bk-date").value = dateStr;
+      document.getElementById("bk-time").value = "10:30 AM · 30 min";
+      document.getElementById("bk-location").value = `${h.name}, ${h.location}`;
+      document.getElementById("bk-ref").value = refCode;
+      document.getElementById("bk-status").textContent = "Confirmed";
+      aiHoverPop.classList.add("hidden");
+    }
+
+    const localHospitalCatalog = {
+      vizag: [
+        { name: "Apollo Hospitals, Health City", specialization: "Cardiology & Multi-Specialty", doctor: "Dr. Ravi Kumar", location: "Arilova, Vizag" },
+        { name: "CARE Hospitals", specialization: "Neurology & Cardiac Care", doctor: "Dr. Lakshmi Narayana", location: "Ramnagar, Vizag" },
+        { name: "KIMS ICON Hospital", specialization: "Orthopedics & Oncology", doctor: "Dr. Srinivas Rao", location: "Sheela Nagar, Vizag" },
+        { name: "SevenHills Hospital", specialization: "General Medicine & Pediatrics", doctor: "Dr. Padma Priya", location: "Rockdale Layout, Vizag" },
+        { name: "Medicover Hospitals", specialization: "Gastroenterology & Nephrology", doctor: "Dr. Mahesh Babu", location: "MVP Colony, Vizag" },
+        { name: "Queen's NRI Hospital", specialization: "ENT, Dermatology & Surgery", doctor: "Dr. Anitha Reddy", location: "Seethammadhara, Vizag" },
+      ],
+      hyderabad: [
+        { name: "Apollo Hospitals, Jubilee Hills", specialization: "Cardiology & Oncology", doctor: "Dr. Pratap Reddy", location: "Jubilee Hills, Hyderabad" },
+        { name: "Yashoda Hospitals", specialization: "Neurology & Pulmonology", doctor: "Dr. Suresh Rao", location: "Somajiguda, Hyderabad" },
+        { name: "KIMS Hospitals", specialization: "Orthopedics & Transplants", doctor: "Dr. Bhaskar Rao", location: "Secunderabad, Hyderabad" },
+      ],
+      vijayawada: [
+        { name: "Manipal Hospital", specialization: "Cardiology & Multi-Specialty", doctor: "Dr. Kiran Kumar", location: "Tadepalli, Vijayawada" },
+        { name: "Ramesh Hospitals", specialization: "Cardiac & Critical Care", doctor: "Dr. Ramesh Babu", location: "Gurunanak Colony, Vijayawada" },
+      ],
+    };
+
+    function renderHospitalList(items) {
+      aiHoverList.innerHTML = "";
+      (items || []).forEach((h) => {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.style.width = "100%";
+        card.style.textAlign = "left";
+        card.style.cursor = "pointer";
+        card.style.padding = "8px 10px";
+        card.style.borderRadius = "10px";
+        card.style.background = "rgba(255,255,255,0.04)";
+        card.style.border = "1px solid rgba(255,255,255,0.08)";
+        const title = document.createElement("div");
+        title.style.fontWeight = "600";
+        title.style.color = "#e9edff";
+        title.textContent = h.name;
+        const spec = document.createElement("div");
+        spec.style.color = "#38bdf8";
+        spec.style.fontSize = "11px";
+        spec.style.marginTop = "2px";
+        spec.textContent = h.specialization;
+        const loc = document.createElement("div");
+        loc.style.color = "#9aa3c7";
+        loc.style.fontSize = "10px";
+        loc.style.marginTop = "2px";
+        loc.textContent = `${h.doctor} · ${h.location}`;
+        card.append(title, spec, loc);
+        card.onclick = () => fillBookingFromHospital(h);
+        aiHoverList.appendChild(card);
+      });
+    }
+
+    async function loadAiLatest(force = false) {
+      const city = aiCitySelect.value || "Vizag";
+      if (!force && aiLastCity === city) return;
+      const key = city.toLowerCase();
+      // Always render local list immediately so it never gets stuck on "Loading..."
+      renderHospitalList(localHospitalCatalog[key] || localHospitalCatalog.vizag);
+      aiLastCity = city;
+      try {
+        const res = await fetch(`/api/ai/latest?city=${encodeURIComponent(city)}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (Array.isArray(data.items) && data.items.length > 0) {
+          renderHospitalList(data.items);
+        }
+      } catch {
+        // Local list is already displayed
+      }
+    }
+
+    aiCitySelect.onchange = () => loadAiLatest(true);
+    aiHoverWrap.addEventListener("mouseenter", () => {
+      aiHoverPop.classList.remove("hidden");
+      loadAiLatest();
+    });
+    aiHoverWrap.addEventListener("mouseleave", () => {
+      aiHoverPop.classList.add("hidden");
+    });
 
     // Check server session cookie on load (works after Google Sign-In)
     (async () => {
